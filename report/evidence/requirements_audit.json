@@ -1,0 +1,169 @@
+{
+  "date": "2026-11-27",
+  "timezone": "Asia/Bangkok",
+  "source_inputs": [
+    {
+      "path": "G:\\HK4\\MMT\\Project #1\\LAN_Chat_Socket_Project.docx.pdf",
+      "sha256": "78975099deb3bb874e6fc3e62a40d1be6f8a36ff8dc8dd76b54e27548b8b7766"
+    },
+    {
+      "path": "G:\\HK4\\MMT\\Project #1\\udp_broadcast_demo.py",
+      "sha256": "60eb9792b8cb324cd396459e44fcf0b468621c70fc540c59f9beaba142d9406c"
+    }
+  ],
+  "assignment_pages": 5,
+  "overall": "Core features passed in verified scopes; two-device live demo not yet accepted.",
+  "unit_and_process_suite": {
+    "command": "python -B -X utf8 -m unittest discover -s tests -v",
+    "tests": 78,
+    "passed": 78,
+    "elapsed_seconds": 31.831,
+    "udp_intervals_seconds": [
+      3.007,
+      3.026,
+      3.074,
+      3.011,
+      3.084,
+      3.1
+    ],
+    "offline_seconds": 10.037,
+    "result_source": "Completed tool execution in this audit; historical report test logs retained separately."
+  },
+  "lan_runtime": {
+    "status": "passed",
+    "scope": "Three independent CLI processes outside sandbox, LAN mode on this host's actual Wi-Fi IPv4, no --local, shared unused UDP port, default 255.255.255.255 broadcast. Automatic discovery; no HELLO injection, no mock sockets, no modified timers. Does NOT verify two physical PCs or AP forwarding between devices.",
+    "ip": "192.168.120.71",
+    "checks": [
+      {
+        "check": "automatic_real_broadcast_discovery",
+        "passed": true,
+        "udp_ports": [
+          63605,
+          63605,
+          63605
+        ]
+      },
+      {
+        "check": "real_IP_bidirectional_unicode_TCP_chat",
+        "passed": true
+      },
+      {
+        "check": "immediate_UDP_status_and_outgoing_auto_online_over_broadcast",
+        "passed": true
+      },
+      {
+        "check": "third_peer_unread_switch_and_reset",
+        "passed": true
+      },
+      {
+        "check": "real_IP_file_chat_overlap_and_leave_keeps_file",
+        "passed": true,
+        "bytes": 2097152,
+        "sha256": "91d3beb88a9b2f778a6c44a1c53b63d3c79931845a9aef84b3fb414610bd1938",
+        "chat_roundtrip_seconds": 0.002
+      },
+      {
+        "check": "sender_crash_notice_and_partial_file_cleanup",
+        "passed": true
+      },
+      {
+        "check": "cached_offline_connect_error_and_ten_second_discovery_expiry",
+        "passed": true,
+        "offline_seconds": 10.076
+      },
+      {
+        "check": "survivors_continue_after_peer_crash",
+        "passed": true
+      },
+      {
+        "check": "graceful_LAN_mode_quit",
+        "passed": true
+      },
+      {
+        "check": "automatic_LAN_broadcast_heartbeat_intervals",
+        "passed": true,
+        "intervals_seconds": [
+          3.028,
+          3.063,
+          3.076,
+          3.045,
+          3.067,
+          3.081
+        ]
+      }
+    ]
+  },
+  "native_console": {
+    "status": "passed",
+    "scope": "Actual Windows console (CREATE_NEW_CONSOLE, hidden); native WriteConsoleInputW/ReadConsoleOutputCharacterW, real UDP/TCP peer. No mocked PromptSession or isatty.",
+    "terminal_environment": "TERM unset for the real Windows console; runner inherits TERM=dumb, which intentionally disables prompt_toolkit redraw.",
+    "received_edited_text": "dang go tin !nhan",
+    "ctrl_c_exit_code": 0
+  },
+  "native_cursor_before": {
+    "cursor_x": 14,
+    "cursor_y": 14,
+    "current_line": "> dang go tin nhan"
+  },
+  "native_cursor_after": {
+    "cursor_x": 14,
+    "cursor_y": 15,
+    "current_line": "> dang go tin nhan"
+  },
+  "teacher_compatibility": "Unchanged teacher make_socket helper; only PORT overridden in memory. Three receivers each receive limited/subnet/loopback broadcasts outside sandbox. Project options give same result. Original UDP 9999 already in use, so isolated ports used.",
+  "network_observation": {
+    "ip": "192.168.120.71",
+    "subnet_mask": "255.255.255.0",
+    "default_gateway": "192.168.120.1",
+    "firewall_current_profile": "Public",
+    "firewall_enabled": true,
+    "firewall_default_policy": "BlockInbound,AllowOutbound",
+    "firewall_rules_changed": false
+  },
+  "unverified": [
+    "Two separate physical devices and AP forwarding",
+    "Remote-device firewall and network isolation",
+    "Live 10-minute demo",
+    "Standalone milestone-1 TCP echo client/server demo not found"
+  ],
+  "differences_from_examples": [
+    "Local mode uses loopback multicast; LAN mode uses UDP broadcast.",
+    "UDP transmit source is ephemeral; receiver target port defaults to 9999.",
+    "TCP framing uses 4-byte JSON length plus JSON plus payload; assignment explicitly allows own protocol.",
+    "One UDP worker handles timed sends and bounded receive waits instead of two separate UDP workers."
+  ],
+  "code_files_unchanged": {
+    "lanchat.py": "309d90737f3226e6b73525d44e9b976dac0e80636b00af5e807ba8f4d88cf9f0",
+    "requirements.txt": "3af45a55f8c56141075e82e87e287dbd26e9674be0506af5cdf647bd97698599",
+    "run_debug_demo.bat": "f03ff6afcaf5a5c638686351a66083e0b02c91516690895f38cd2bfff0710e7b",
+    "run_lan.bat": "07d0c44e5cc3398d456259321d2b5ae3eb1dc81cbea29f9c19a610c2cea30c1f",
+    "run_local_demo.bat": "e1d94e9d2e01f0945c63525b62a10b577607a9984a9b1a5854bc121933e9d91f",
+    "run_tests.bat": "e88396c235a2bf0fd27397bfe279c6046362e6f0397b266947d536c3726e89e0",
+    "src/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "src/application.py": "4828236e5dcc1cc4b1f5b04b6fbec135a198244ee4c11834e8e660f59d011006",
+    "src/chat.py": "ca61b26afec33e548ad44b282c3cb8067d989c957419f5bc02bb1f8d165bcc54",
+    "src/cli.py": "e4ace5084610ea9fb94c6b19a8b751f9f7d6d6d88a9a78e97b58679cc8cacd1a",
+    "src/discovery.py": "6bfcc34119902d9db2cf6cc2c2e872449469ef8d56b5bc30a66fa8257ad1bb1a",
+    "src/file_transfer.py": "40612b2451a1014e440370b46781017c0ea7340cb56afff8c8b292dc93ba16f3",
+    "src/main.py": "b1f6a431a9593a805525ddf414f026d891085247330b90071dcb18f226a31e1c",
+    "src/protocol.py": "97df1317f9b7031114f3b6d7a34d0e42dc49267c0b2c44da649e1c78d35a516e",
+    "tests/socket_helpers.py": "029344f4eaa25075d009fd304096e03f624176fb6e663572bb063bea0ce7edca",
+    "tests/test_application.py": "99cab47b876b25a06f1f5b94c881985ff3a613788f55de203109859a53273519",
+    "tests/test_chat.py": "068a3e9a31fd57650bdf9f029ea7837bbe48c867dcd592d0f66fd511a83cc8f3",
+    "tests/test_cli.py": "0f0424db771abf4c5d5e97508851a9787761a7b2f71f589f0c58d6a5f5dbb5ec",
+    "tests/test_cli_processes.py": "06001f29c96f3fd0a98bbe796be42197c1eefcdbc7f6e412eaabb529adb6edbe",
+    "tests/test_discovery.py": "9b36dd628b558a26b9de0d6717266ae92d7cf2c8be62507571ca65b470af2b2d",
+    "tests/test_file_transfer.py": "e47458cb2063661edb4ab719b03ba020665ccccc788a10f5f8a8442a3e87f8cd",
+    "tests/test_protocol.py": "6fffb296b0d5d74a70697f52a3d24d4314c91a76757ad1294eaff47e80cb39e3"
+  },
+  "audit_log_archive": "requirements-audit.zip",
+  "report": {
+    "pages": 10,
+    "content_including_bibliography": 8,
+    "sha256": "11d7b8d85ea51225c0d64ad1e1ef0c6e9de23a34f3ece7b7595745f45954e917",
+    "required_wireshark_images": [
+      "udp-broadcast.png",
+      "tcp-handshake.png"
+    ]
+  }
+}

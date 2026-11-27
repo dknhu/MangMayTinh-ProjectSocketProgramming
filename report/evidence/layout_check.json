@@ -1,0 +1,40 @@
+{
+  "variant": "CMD only",
+  "total_pages": 10,
+  "main_pages": 8,
+  "a4": true,
+  "out_of_page_text": [],
+  "overfull_count": 0,
+  "undefined_reference_count": 0,
+  "missing_glyph_count": 0,
+  "figure_count": 9,
+  "table_count": 5,
+  "reference_count": 1,
+  "tests": 78,
+  "test_elapsed_seconds": 32.331,
+  "network_modules_unchanged": true,
+  "pdf_sha256": "11d7b8d85ea51225c0d64ad1e1ef0c6e9de23a34f3ece7b7595745f45954e917",
+  "renderer": "Poppler pdftoppm 26.09.0; 100 dpi; text bounds checked with pdftotext -bbox",
+  "visual_review": "Cover re-rendered and inspected at 120 dpi after correcting Pham Yen Tran (Vietnamese: Yến); all 10 pages retain valid text bounds. Other page layouts unchanged from the preceding full review.",
+  "protocol_example_verified": "Real socket pair: MSG header 45 bytes, UTF-8 body 5 bytes.",
+  "pending_evidence_images": [],
+  "embedded_wireshark_images": [
+    "udp-broadcast.png",
+    "tcp-handshake.png"
+  ],
+  "udp_capture_verified": true,
+  "tcp_verification_source": "Screenshot packet list only",
+  "activity_status_regression": "Outgoing message updates status through real UDP; incoming messages/commands preserve away; presence failure preserves TCP chat.",
+  "embedded_cmd_images": [
+    "proofCMD.png"
+  ],
+  "cmd_image_sha256": "6d67463371c0380a4032e2ac6c70f439a6290c7b93b39b688a3797e7a162ff57",
+  "additional_cmd_evidence_not_yet_shown": [
+    "Nonzero unread count",
+    "Draft preserved while receiving",
+    "Chat during an unfinished file transfer",
+    "Explorer and duplicate file names"
+  ],
+  "bibliographic_metadata_verified_against": "https://www.pearson.com/en-us/subject-catalog/p/computer-networking/P200000003334/9780136681557",
+  "cover_information_source": "User-provided details; student order and IDs verified in the rendered PDF."
+}

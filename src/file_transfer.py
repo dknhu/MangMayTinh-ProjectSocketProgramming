@@ -69,7 +69,8 @@ class _Job:
 
 class FileTransferManager:
     def __init__(self, local_peer, event_queue, downloads_dir=DEFAULT_DOWNLOADS,
-                 timeout=15.0, max_file_bytes=MAX_FILE_BYTES, max_transfers=8):
+                 timeout=15.0, max_file_bytes=MAX_FILE_BYTES, max_transfers=8,
+                 rate_limit=0):
         self.local_peer = dict(local_peer)
         expected = peer_id(local_peer["ip"], local_peer["tcp_port"])
         if local_peer.get("peer_id") != expected:
@@ -81,6 +82,9 @@ class FileTransferManager:
         self.timeout = timeout
         self.max_file_bytes = max_file_bytes
         self.max_transfers = max_transfers
+        if rate_limit < 0:
+            raise ValueError("Giới hạn tốc độ phải không âm")
+        self.rate_limit = rate_limit
         self._lock = threading.RLock()
         self._jobs = {}
         self._stopped = False
@@ -197,14 +201,20 @@ class FileTransferManager:
                                "filename": job.filename, "payload_length": job.total_bytes,
                                "sha256": digest.hexdigest()})
             self._progress(job, force=True, stage="transferring")
+            started = time.monotonic()
+            send_chunk = min(CHUNK_SIZE, max(1, int(self.rate_limit))) if self.rate_limit else CHUNK_SIZE
             while job.bytes_done < job.total_bytes:
                 self._check(job)
-                chunk = source.read(min(CHUNK_SIZE, job.total_bytes - job.bytes_done))
+                chunk = source.read(min(send_chunk, job.total_bytes - job.bytes_done))
                 if not chunk:
                     raise OSError("File nguồn bị rút ngắn khi đang gửi")
                 sock.sendall(chunk)
                 job.bytes_done += len(chunk)
                 self._progress(job, stage="transferring")
+                if self.rate_limit:
+                    delay = job.bytes_done / self.rate_limit - (time.monotonic() - started)
+                    if delay > 0 and job.cancel.wait(delay):
+                        self._check(job)
             final_stat = os.fstat(source.fileno())
             if source.read(1) or (final_stat.st_size, final_stat.st_mtime_ns) != (
                     initial.st_size, initial.st_mtime_ns):

@@ -9,7 +9,7 @@ from unittest.mock import patch
 import uuid
 
 from src.file_transfer import FileTransferManager, safe_filename
-from src.member3_demo import FileDemoListener
+from socket_helpers import FileListener
 from src.protocol import (ProtocolError, peer_id, recv_frame,
                           send_frame, send_header)
 
@@ -45,7 +45,7 @@ class TransferTests(unittest.TestCase):
                  "peer_id": "127.0.0.1:5000"}
         config.setdefault("timeout", 1.0)
         manager = FileTransferManager(local, events, self.base / (name + "-downloads"), **config)
-        listener = FileDemoListener(manager, "127.0.0.1", 0)
+        listener = FileListener(manager, "127.0.0.1", 0)
         local["tcp_port"] = listener.port
         local["peer_id"] = peer_id(local["ip"], listener.port)
         manager.local_peer = dict(local)
@@ -103,6 +103,18 @@ class TransferTests(unittest.TestCase):
 
     def test_zero_byte(self):
         self.transfer(self.source("empty.txt", b""))
+
+    def test_cancel_interrupts_demo_rate_limit_wait(self):
+        self.sender.rate_limit = 1
+        tid = self.sender.send_file(self.receiver_peer, self.source("slow.bin", b"x" * 131072))
+        wait_event(self.sender_events, {"transfer_progress"}, tid)
+        started = time.monotonic()
+        self.sender.cancel_transfer(tid)
+        event, _ = wait_event(self.sender_events, TERMINAL, tid)
+        self.assertEqual(event["type"], "transfer_cancelled")
+        self.assertLess(time.monotonic() - started, 2)
+        wait_event(self.receiver_events, TERMINAL, tid)
+        self.assert_no_partial()
 
     def test_both_directions(self):
         path = self.source("reverse.txt", "Xin chào Quan".encode())

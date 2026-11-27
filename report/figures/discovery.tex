@@ -1,0 +1,9 @@
+\begin{tikzpicture}[font=\small,>=Stealth,box/.style={draw,align=center,rounded corners=2pt,minimum height=.72cm}]
+\node[box,text width=3.5cm] (send) at (0,0) {Gửi thông báo\\khoảng mỗi 3 giây};
+\node[box,text width=3.5cm] (recv) at (5.2,0) {Nhận và kiểm tra\\thông tin người gửi};
+\node[box,text width=3.5cm] (update) at (10.4,0) {Cập nhật danh sách\\và thời điểm nhận gần nhất};
+\draw[->] (send) -- node[above]{UDP} (recv);
+\draw[->] (recv) -- (update);
+\node[box,text width=6.7cm] (expire) at (6.5,-1.5) {Quá 10 giây không nhận thêm thông báo\\$\rightarrow$ xem người đó là ngoại tuyến};
+\draw[->] (update.south) |- (expire.east);
+\end{tikzpicture}

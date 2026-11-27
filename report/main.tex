@@ -1,0 +1,420 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{fontspec}
+\setmainfont{Times New Roman}
+\setsansfont{Arial}
+\setmonofont{Consolas}[Scale=0.88]
+\usepackage[vietnamese]{babel}
+\usepackage[left=22mm,right=22mm,top=20mm,bottom=21mm,headheight=15pt,headsep=7mm]{geometry}
+\usepackage{graphicx,tabularx,booktabs,array,enumitem,caption,xcolor,fancyhdr,titlesec}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage{hyperref}
+\hypersetup{unicode=true,hidelinks,pdftitle={LAN Chat \& File Sharing - Báo cáo đồ án Mạng Máy Tính},pdfauthor={Đoàn Khánh Như, Trần Thiên Trí, Phạm Yến Trân}}
+\urlstyle{same}
+\setlength{\emergencystretch}{2em}
+\setlength{\parindent}{1.2em}
+\setlength{\parskip}{3pt}
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.06}
+\setlist{nosep,leftmargin=1.5em,topsep=3pt}
+\captionsetup{font=small,labelfont=bf,skip=5pt,hypcap=false}
+\renewcommand{\figurename}{Hình}
+\renewcommand{\tablename}{Bảng}
+\renewcommand{\contentsname}{Mục lục}
+\renewcommand{\refname}{Tài liệu tham khảo}
+\titleformat{\section}{\large\bfseries}{CHƯƠNG \thesection.}{.5em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection.}{.45em}{}
+\titlespacing*{\section}{0pt}{9pt}{5pt}
+\titlespacing*{\subsection}{0pt}{6pt}{3pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small LAN Chat \& File Sharing}
+\fancyhead[R]{\small Đồ án Mạng Máy Tính}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{.35pt}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\diagram}[3]{\par\smallskip\noindent\begin{minipage}{\linewidth}\centering\input{figures/#1.tex}\captionof{figure}{#2}\label{#3}\end{minipage}\par\smallskip}
+
+
+\begin{document}
+\renewcommand{\refname}{Tài liệu tham khảo}
+\begin{titlepage}
+\thispagestyle{empty}
+\centering
+{\large\bfseries Trường Đại học Khoa học Tự nhiên, ĐHQG-HCM\par}
+\vspace{3mm}
+{\large Khoa Công nghệ Thông tin\par}
+\vspace{24mm}
+{\Large\bfseries BÁO CÁO ĐỒ ÁN\par}
+\vspace{5mm}
+{\large Môn học: Mạng Máy Tính\par}
+\vspace{14mm}
+{\Huge\bfseries LAN CHAT\par}
+\vspace{3mm}
+{\Huge\bfseries \& FILE SHARING\par}
+\vspace{8mm}
+{\large Ứng dụng trò chuyện và gửi tệp trong mạng nội bộ\par}
+\vspace{20mm}
+\begin{tabular}{ll}
+Giảng viên hướng dẫn: & Lê Hà Minh\\
+Lớp: & 25C02\\
+Học kỳ: & 1\\
+Năm học: & 2026--2027\\
+\end{tabular}
+\par
+\vspace{12mm}
+\begin{tabular}{lll}
+\toprule
+\textbf{Thành viên thực hiện} & \textbf{MSSV} & \textbf{Vai trò}\\
+\midrule
+Đoàn Khánh Như & 25127450 & Nhóm trưởng\\
+Trần Thiên Trí & 25127159 & Thành viên\\
+Phạm Yến Trân & 25127524 & Thành viên\\
+\bottomrule
+\end{tabular}
+\par
+\vfill
+\end{titlepage}
+
+\pagenumbering{roman}
+\setcounter{tocdepth}{2}
+{\small\tableofcontents}
+\vfill
+\noindent\textbf{Phạm vi báo cáo.}
+Báo cáo tập trung vào bản chạy trên CMD, dựa trên mã nguồn và kết quả kiểm thử
+hiện có. Kiểm thử trên một máy được trình bày riêng với phần cần xác minh
+trên hai máy trong mạng LAN.
+\clearpage
+\pagenumbering{arabic}
+
+% ==================== MAIN PAGE 1 ====================
+\section{Giới thiệu đề tài}
+LAN Chat \& File Sharing cho phép người dùng tìm thấy nhau, trò chuyện và gửi
+tệp trong mạng nội bộ. Ứng dụng không cần máy chủ trung tâm: mỗi máy có thể
+chủ động kết nối hoặc nhận kết nối từ máy khác.
+
+Mục tiêu của đồ án là vận dụng lập trình socket để xây dựng một ứng dụng
+giao tiếp đơn giản, đồng thời hiểu cách tìm người dùng bằng UDP và trao đổi
+dữ liệu bằng TCP. Chương trình được viết bằng Python; báo cáo tập trung vào
+giao diện dòng lệnh trên Windows.
+
+\section{Kiến trúc hệ thống}
+\subsection{Cách các máy giao tiếp}
+Mỗi chương trình đang chạy là một nút trong mạng ngang hàng, còn gọi là
+\textit{peer}. Các nút gửi thông báo UDP để biết ai đang hoạt động. Khi người
+dùng chọn một người để chat hoặc gửi tệp, chương trình kết nối trực tiếp
+đến người đó bằng TCP.
+\diagram{p2p}{Các nút tìm nhau bằng UDP và trao đổi dữ liệu trực tiếp bằng TCP.}{fig:p2p}
+
+Mỗi nút vừa có vai trò nhận kết nối, vừa có thể chủ động kết nối. Vì vậy,
+không có máy nào phải giữ vai trò máy chủ chung cho toàn bộ cuộc trò chuyện.
+
+\subsection{Các phần chính của chương trình}
+\begin{center}\small
+\captionof{table}{Phân chia công việc trong ứng dụng.}
+\begin{tabularx}{\linewidth}{P{3.5cm}Y}
+\toprule
+\textbf{Thành phần} & \textbf{Công việc}\\
+\midrule
+Giao diện & Nhận lệnh, hiển thị tin nhắn, danh sách người dùng và tiến độ gửi tệp.\\
+Tìm người dùng & Gửi, nhận thông báo UDP và cập nhật trạng thái.\\
+Trò chuyện & Mở kết nối TCP, gửi nhận tin và theo dõi tin chưa đọc.\\
+Truyền tệp & Gửi dữ liệu, kiểm tra tính toàn vẹn và lưu tệp nhận được.\\
+Xử lý dữ liệu chung & Quy định cách đóng gói và đọc dữ liệu qua TCP.\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Khi thử trên một máy, mỗi cửa sổ chạy một chương trình độc lập với cổng TCP
+khác nhau; việc giao tiếp vẫn qua socket thật. Chế độ này dùng UDP multicast
+trên địa chỉ nội bộ của máy. Khi chạy giữa các máy LAN, chương trình dùng
+UDP broadcast để tìm nhau. Hai cách thử cần được phân biệt khi đánh giá kết quả.
+
+\clearpage
+% ==================== MAIN PAGE 2 ====================
+\section{Thiết kế giao thức}
+Ứng dụng quy định hai cách trao đổi dữ liệu: thông báo hiện diện bằng UDP và
+bản tin có cấu trúc bằng TCP. Đây là giao thức tầng ứng dụng, được hai bên
+thống nhất để biết dữ liệu nhận được dùng làm gì và phải đọc bao nhiêu byte.
+
+\subsection{Định dạng thông báo UDP}
+Mỗi thông báo là một datagram văn bản UTF-8, gồm bốn phần ngăn bằng dấu \code{|}:
+\begin{center}\code{HELLO|Nhu|5001|online}\end{center}
+Trong ví dụ, \code{HELLO} nhận diện thông báo; \code{Nhu} là tên người dùng;
+\code{5001} là cổng TCP để người khác kết nối; \code{online} là trạng thái,
+có thể đổi thành \code{away}. Tên không được chứa dấu phân cách này.
+IP được lấy từ địa chỉ nguồn của gói UDP, không ghi trong nội dung thông báo.
+
+Trong LAN, thông báo được gửi tới cổng UDP 9999 khoảng 3 giây một lần;
+cổng 5001 trong ví dụ là cổng TCP được quảng bá, khác cổng UDP nhận thông báo.
+UDP không bảo đảm giao nhận~\cite{kurose-ross}, nên việc gửi lặp giúp cập nhật
+lại danh sách khi mất gói.
+
+\subsection{Cấu trúc và các loại bản tin TCP}
+Mỗi bản tin gồm \textbf{4 byte độ dài phần mô tả}, tiếp theo là \textbf{phần
+mô tả JSON}, cuối cùng là \textbf{nội dung}. JSON có ba trường chung:
+\code{version} bằng 1; \code{type} chỉ loại bản tin; \code{payload_length}
+cho biết số byte nội dung. Các trường còn lại phụ thuộc loại bản tin.
+\diagram{framing}{Cấu trúc bản tin TCP của giao thức phiên bản 1.}{fig:framing}
+\begin{center}\small
+\captionof{table}{Các loại bản tin đang dùng trong hệ thống.}\label{tab:protocol-types}
+\begin{tabularx}{\linewidth}{P{2.1cm}Y}
+\toprule
+\textbf{Loại} & \textbf{Thông tin và vai trò}\\
+\midrule
+\code{OPEN} & Mở phiên: tên, định danh IP:cổng TCP và mục đích chat hoặc gửi tệp.\\
+\code{MSG} & Nội dung tin nhắn được mã hóa UTF-8.\\
+\code{FILE} & Tên tệp, mã lượt truyền, SHA-256; độ dài nội dung là kích thước tệp, nội dung là byte nhị phân.\\
+\code{FILE_OK} & Xác nhận đã lưu: mã lượt truyền, kích thước, SHA-256 và tên tệp đã lưu.\\
+\code{ERROR} & Mã lượt truyền và mô tả lỗi nhận tệp.\\
+\code{BYE} & Thông báo rời phiên chat; cũng được dùng khi điều phối kết nối trùng.\\
+\bottomrule
+\end{tabularx}
+\end{center}
+Chỉ \code{MSG} và \code{FILE} có phần nội dung sau JSON; các loại còn lại
+đặt \code{payload_length} bằng 0. Ví dụ gửi chữ ``Chào'':
+{\small\begin{verbatim}
+{"version":1,"payload_length":5,"type":"MSG"}
+\end{verbatim}}
+JSON trên dài 45 byte; 4 byte đầu ghi số 45, sau JSON là 5 byte UTF-8 của
+``Chào''. Bên nhận đọc lần lượt đủ 4 byte, đủ JSON rồi đủ nội dung, dù dữ liệu
+đến thành nhiều phần. Tin nhắn tối đa 64 KiB, tệp tối đa 1 GiB.
+
+\subsection{Trình tự trao đổi}
+TCP thiết lập kết nối qua quá trình bắt tay ba bước~\cite{kurose-ross}.
+Trong chương trình, hệ điều hành thực hiện bắt tay với cổng nguồn tạm thời.
+Sau đó, bên kết nối gửi \code{OPEN} với mục đích chat, rồi hai bên trao đổi nhiều
+\code{MSG} trên cùng kết nối. Lệnh \code{/leave} gửi \code{BYE} rồi đóng chat;
+\code{/quit} dừng ứng dụng và đóng các kết nối còn lại.
+
+Gửi tệp dùng kết nối riêng: \code{OPEN} với mục đích file, tiếp theo là
+\code{FILE} và dữ liệu tệp. Bên nhận kiểm tra, lưu xong mới trả \code{FILE_OK};
+nếu xử lý nhận tệp lỗi thì gửi \code{ERROR} khi còn gửi được.
+
+\clearpage
+% ==================== MAIN PAGE 3 ====================
+\section{Các chức năng chính}
+\subsection{Các lệnh trên CMD}
+Tên và cổng TCP được đặt lúc khởi động. Người dùng nhập tại dấu \code{>};
+chương trình xử lý lệnh rồi gọi chức năng mạng tương ứng.
+\begin{center}\small
+\captionof{table}{Các lệnh và hành vi của bản CMD.}\label{tab:commands}
+\begin{tabularx}{\linewidth}{P{4.3cm}Y}
+\toprule
+\textbf{Lệnh / thao tác} & \textbf{Kết quả}\\
+\midrule
+\code{/help} & Hiển thị danh sách lệnh và cú pháp.\\
+\code{/list} & Xem tên, số thứ tự, IP:cổng TCP, trạng thái và số tin chưa đọc.\\
+\code{/status online} & Đặt online (hoặc dùng away) và gửi thông báo UDP ngay.\\
+\code{/chat Minh}, \code{/chat 1} & Chọn người theo tên hoặc số; có thể dùng IP:cổng nếu trùng tên.\\
+Nhập văn bản rồi Enter & Gửi tin nhắn UTF-8 cho người đang chọn.\\
+\code{/send README.md} & Gửi tệp cho người đang chọn, hiển thị tiến độ nền.\\
+\code{/leave} & Bỏ chọn và đóng chat hiện tại; ứng dụng và các lượt truyền tệp khác vẫn chạy.\\
+\code{/quit} hoặc Ctrl+C & Dừng ứng dụng, đóng socket và các tác vụ nền.\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Danh sách người dùng và trạng thái}
+Thông báo UDP được gửi ngay khi khởi động và lặp lại khoảng 3 giây một lần.
+Bên nhận cập nhật thông tin theo IP:cổng TCP, thông báo khi có người mới hoặc
+mất liên lạc. Quá 10 giây không nhận thêm thông báo thì người đó bị loại khỏi
+danh sách hiện diện.
+\diagram{discovery}{Cập nhật danh sách và phát hiện người dùng mất liên lạc.}{fig:discovery}
+Lệnh \code{/status away} đặt tạm vắng, vẫn nhận chat và tệp. Khi chủ động gửi
+tin nhắn hợp lệ, chương trình tự đặt lại online và thông báo qua UDP.
+Chỉ nhận tin hoặc thu nhỏ CMD không đổi trạng thái; cũng có thể dùng
+\code{/status online} để đặt lại thủ công.
+
+\subsection{Trò chuyện, chuyển người và tin chưa đọc}
+Lệnh \code{/chat Minh} lấy địa chỉ từ danh sách và tạo hoặc dùng lại kết nối
+TCP. Tin hiện theo dạng \code{[Tên] nội dung}. Chuyển người không tự đóng các
+chat còn lại.
+\diagram{chat}{Gửi và trả lời nhiều tin trên một kết nối TCP được duy trì.}{fig:chat}
+Tin từ người đang chọn hiện trực tiếp; tin của người khác tăng số chưa đọc.
+Ví dụ đang chat với Minh mà Trân gửi hai tin, chương trình báo 2 unread.
+Chọn Trân sẽ hiển thị các tin chưa đọc theo thứ tự và đưa bộ đếm về 0.
+Mỗi cuộc trò chuyện giữ tối đa 500 tin trong bộ nhớ; lịch sử mất khi thoát.
+Thao tác chat hai chiều và đổi trạng thái được minh họa ở Hình~\ref{fig:cmd-proof}.
+
+\clearpage
+% ==================== FILE TRANSFER PAGE ====================
+\subsection{Gửi tệp và theo dõi tiến độ}
+Đã chọn người chat thì có thể gửi tệp ngay, chẳng hạn:
+{\small\begin{verbatim}
+> /chat Minh
+> /send README.md
+> /send "C:\Tai lieu\Bao cao.pdf"
+\end{verbatim}}
+Tên tương đối được tìm từ thư mục đang chạy CMD; đường dẫn có khoảng trắng
+đặt trong ngoặc kép. Bên nhận tự nhận tệp, không cần nhập lệnh chấp nhận.
+Mỗi lượt gửi có socket TCP và luồng riêng, nên vẫn có thể gõ tin nhắn trong lúc
+truyền. Dữ liệu được xử lý theo khối tối đa 64 KiB; tiến độ dựa trên số byte
+đã gửi hoặc nhận so với tổng kích thước, có xử lý riêng cho tệp rỗng.
+\diagram{file-transfer}{Quy trình gửi tệp và xác nhận đã kiểm tra, lưu thành công.}{fig:file}
+
+\subsection{Thư mục nhận và cách lưu tệp}
+Mặc định, mỗi chương trình nhận vào một thư mục con trong \code{downloads/}
+của dự án, đặt tên theo \textbf{IP và cổng TCP của chính bên nhận}:
+\begin{center}\code{downloads/<IP>_<TCP-port>/}\end{center}
+Ví dụ Minh chạy local ở cổng 5002, nhận \code{README.md} từ Như thì tệp nằm ở:
+\begin{center}\code{downloads/127.0.0.1_5002/README.md}\end{center}
+Nếu Minh chạy trên máy LAN có IP 192.168.1.11, cổng 5000, thư mục nhận là:
+\begin{center}\code{downloads/192.168.1.11_5000/}\end{center}
+Các địa chỉ này là ví dụ cấu hình, không phải số liệu nghiệm thu LAN.
+
+Thư mục được tạo khi cần lưu tệp nhận. Nó tách dữ liệu theo từng chương trình
+nhận, \textbf{không tách theo người gửi}; hai chương trình cùng IP nhưng khác
+cổng có thư mục riêng. Có thể đổi nơi nhận bằng \code{--downloads "D:\NhanFile"}
+khi khởi động; đường dẫn thực tế hiện ở dòng \code{Downloads:} trên CMD.
+
+Trong thư mục nhận, dữ liệu ban đầu được ghi vào tệp tạm \code{.lan-*.part}.
+Chương trình đọc đủ số byte, so SHA-256 rồi mới tạo tên tệp hoàn chỉnh.
+Nếu đã có \code{README.md}, tệp mới thành \code{README (1).md}, tiếp theo là
+\code{README (2).md}; không ghi đè tệp cũ. Tên từ bên gửi được kiểm tra để
+không chứa đường dẫn hoặc tên không hợp lệ. Cách tạo tên cuối dùng hard link,
+nên thư mục nhận cần nằm trên hệ thống tệp hỗ trợ, chẳng hạn NTFS.
+
+Sau khi lưu, bên nhận trả \code{FILE_OK}; bên gửi chỉ báo
+\code{File transfer completed.} khi xác nhận khớp lượt truyền, kích thước và hash.
+Vì vậy, 100\% byte gửi có thể vẫn đang chờ xác nhận. Lỗi nhận được xử lý sẽ
+báo lỗi và dọn tệp tạm; tắt cưỡng bức tiến trình có thể để lại phần nhận dở.
+Tệp đã lưu hoàn chỉnh vẫn còn sau khi thoát, dù lịch sử chat không được lưu.
+
+\clearpage
+\subsection{Minh chứng thao tác trên CMD}
+Hình~\ref{fig:cmd-proof} ghi lại hai chương trình Nhu và Kei chạy trên cùng máy.
+Nhu đặt away nhưng vẫn nhận tin; khi trả lời ``Oh hj'', trạng thái tự trở lại
+online và Kei nhận được thông báo. Sau lệnh \code{/send README.md}, hai bên
+đều báo hoàn tất tệp 6.219 byte; bên Kei hiển thị đường dẫn kết thúc bằng
+\code{downloads/127.0.0.1_6036/README.md}, khớp cổng nhận 6036.
+
+\par\smallskip\noindent\begin{minipage}{\linewidth}\centering
+{\small\textbf{Cửa sổ Nhu: gửi tin, đổi trạng thái và gửi tệp}}\par\smallskip
+% Original 3030 x 856 PNG at 192 dpi; clip each console only for display.
+\includegraphics[trim=0bp 0bp 566.25bp 0bp,clip,width=.98\linewidth]{proofCMD.png}
+\par\medskip
+{\small\textbf{Cửa sổ Kei: nhận tin, xem danh sách và nhận tệp}}\par\smallskip
+\includegraphics[trim=577.5bp 0bp 0bp 0bp,clip,width=.98\linewidth]{proofCMD.png}
+\captionof{figure}{Chat hai chiều, cập nhật trạng thái và gửi/nhận tệp trên CMD (thử nghiệm local).}
+\label{fig:cmd-proof}
+\end{minipage}\par
+
+\clearpage
+\section{Xử lý đồng thời}
+Nếu nhập lệnh, chờ tin và gửi tệp đều chạy nối tiếp, một việc chậm sẽ khiến
+những việc khác phải đợi. Vì vậy, ứng dụng chia việc xử lý mạng và tệp sang
+các luồng chạy nền, còn phần nhập lệnh vẫn sẵn sàng nhận thao tác.
+\diagram{threads}{Các tác vụ nền gửi thông báo về phần hiển thị.}{fig:threads}
+
+Các tác vụ trao đổi kết quả qua hàng đợi, thay vì cùng ghi trực tiếp lên màn
+hình. Dữ liệu dùng chung như danh sách người dùng và lịch sử tin nhắn được
+bảo vệ bằng khóa để tránh cập nhật chồng chéo.
+Phần nhập lệnh dùng thư viện hỗ trợ giữ dòng đang gõ khi có thông báo mới,
+giúp người dùng không phải nhập lại nội dung.
+
+% ==================== TEST RESULTS ====================
+\section{Kiểm thử và quan sát Wireshark}
+\subsection{Kết quả đã có}
+Đợt kiểm thử ngày 27/11/2026 trên Windows 11, Python 3.14.6 ghi nhận
+\textbf{78/78 bài kiểm thử tự động đạt}, trong khoảng 32,3 giây.
+Trong đó có kiểm thử ba chương trình độc lập giao tiếp bằng UDP và TCP thật
+trên cùng máy. Các nhóm chức năng chính gồm:
+\begin{center}\small
+\captionof{table}{Tóm tắt phạm vi đã kiểm thử.}
+\begin{tabularx}{\linewidth}{P{3.7cm}Y}
+\toprule
+\textbf{Nhóm chức năng} & \textbf{Nội dung kiểm tra đạt}\\
+\midrule
+Tìm người dùng & Phát hiện các nút, đổi trạng thái và phát hiện mất liên lạc.\\
+Trò chuyện & Gửi nhận tiếng Việt, nhiều hội thoại và số tin chưa đọc.\\
+Truyền tệp & Tệp văn bản, nhị phân, tệp rỗng; kiểm tra toàn vẹn và trùng tên.\\
+Xử lý đồng thời & Chat trong lúc truyền tệp; vẫn gửi thông báo UDP định kỳ.\\
+Tình huống lỗi & Lệnh sai, thiếu tệp, dữ liệu lỗi và kết nối bị gián đoạn.\\
+\bottomrule
+\end{tabularx}
+\end{center}
+Kết quả trên xác nhận phạm vi thử cục bộ; việc giữ dòng đang gõ vẫn cần quan
+sát trực tiếp trên CMD. Các ảnh kèm theo thể hiện phát UDP broadcast và bắt
+tay TCP trên loopback.
+
+\clearpage
+\subsection{Minh chứng UDP broadcast}
+Ảnh~\ref{fig:udp-evidence} ghi nhận các gói UDP từ \code{172.20.10.6:61026}
+gửi tới \code{255.255.255.255:9999}.
+
+Nội dung 21 byte là \code{HELLO|Nhu|5001|online}. Đối chiếu capture:
+các gói 84728, 85017 và 85405 cách nhau khoảng
+3,082 và 3,066 giây, phù hợp chu kỳ thông báo khoảng 3 giây.
+\begin{center}
+\includegraphics[width=.98\linewidth]{udp-broadcast.png}
+\captionof{figure}{Các gói UDP broadcast và nội dung thông báo hiện diện.}\label{fig:udp-evidence}
+\end{center}
+Ảnh chứng minh máy đã phát broadcast; chưa xác nhận máy thứ hai nhận được.
+
+\subsection{Minh chứng bắt tay TCP}
+Ảnh~\ref{fig:tcp-evidence} thể hiện kết nối loopback giữa
+\code{127.0.0.1:51129} và \code{127.0.0.1:5002}: gói 6893 gửi SYN, gói 6894
+trả SYN-ACK, gói 6895 gửi ACK. Cổng 51129 là cổng nguồn tạm thời, còn 5002
+là cổng lắng nghe. Loopback được bắt bằng Npcap.
+\begin{center}
+% Display the packet list only. The original lower pane selects old frame 1634.
+% PNG resolution: 192 dpi; clipping 580 pixels from the bottom = 217.5 bp.
+\includegraphics[trim=0bp 217.5bp 0bp 0bp,clip,width=.98\linewidth]{tcp-handshake.png}
+\captionof{figure}{Ba bước bắt tay TCP ở các gói 6893, 6894 và 6895.}\label{fig:tcp-evidence}
+\end{center}
+Sau bắt tay, có thể dùng Follow TCP Stream để đọc dữ liệu ứng dụng.
+TCP ACK không có nghĩa người dùng đã đọc tin. Minh chứng TCP này được thực hiện
+trên cùng máy, chưa phải kết nối giữa hai máy LAN.
+
+\clearpage
+% ==================== MAIN PAGE 6 ====================
+\section{Khó khăn và giải pháp}
+\begin{center}
+\captionof{table}{Một số vấn đề khi xây dựng ứng dụng.}
+\begin{tabularx}{\linewidth}{P{4.5cm}Y}
+\toprule
+\textbf{Khó khăn} & \textbf{Cách xử lý}\\
+\midrule
+Dữ liệu TCP có thể đến thành nhiều phần. & Ghi rõ độ dài và đọc đủ từng phần trước khi xử lý.\\[4pt]
+Tin có thể bị đảo thứ tự khi hai bên cùng kết nối. & Thống nhất kết nối được giữ và xử lý hết tin cũ trước khi chuyển.\\[4pt]
+Gửi tệp lâu dễ làm việc chat phải chờ. & Dùng kết nối và tác vụ riêng cho tệp.\\[4pt]
+Thông báo mới có thể làm xáo trộn dòng đang nhập. & Dùng thư viện hỗ trợ hiển thị và giữ nội dung đang gõ.\\[4pt]
+Tệp nhận có thể thiếu dữ liệu hoặc trùng tên. & Lưu tạm, kiểm tra trước khi hoàn tất và đổi tên khi cần.\\
+\bottomrule
+\end{tabularx}
+\end{center}
+Việc thử nhiều cửa sổ trên cùng máy cũng cần cách tìm người dùng phù hợp.
+Chế độ cục bộ dùng UDP multicast trên loopback; chế độ LAN vẫn dùng broadcast.
+Kết quả của hai chế độ được ghi riêng để tránh đánh giá nhầm.
+
+\section{Kết luận và hướng phát triển}
+\subsection{Kết quả đạt được}
+Ứng dụng đã có các chức năng tìm người dùng, chat hai chiều, chuyển cuộc trò
+chuyện, báo tin chưa đọc và gửi tệp có kiểm tra toàn vẹn. Các kiểm thử cục bộ
+cho thấy chat, truyền tệp và cập nhật danh sách có thể hoạt động đồng thời.
+
+Qua đồ án, nhóm tìm hiểu được cách phối hợp TCP và UDP, phân định dữ liệu
+trên kết nối TCP và chia công việc để giao diện vẫn nhận lệnh khi mạng đang
+hoạt động. Phần cần tiếp tục xác minh là vận hành trên hai máy LAN và quan sát
+CMD trực tiếp; đã có minh chứng phát UDP broadcast và bắt tay TCP loopback.
+
+\subsection{Hạn chế và hướng phát triển}
+Ứng dụng chưa mã hóa dữ liệu hay xác thực người dùng; lịch sử trò chuyện
+chưa được lưu sau khi thoát và chưa hỗ trợ truyền tiếp tệp bị gián đoạn.
+Sau khi hoàn tất kiểm thử LAN, các hướng mở rộng là lưu lịch sử, bảo vệ kết
+nối, trò chuyện nhóm và tiếp tục gửi tệp từ vị trí đã dừng.
+\label{LastMainPage}
+
+\par\medskip
+\phantomsection
+\addcontentsline{toc}{section}{Tài liệu tham khảo}
+\begingroup
+\small
+\raggedright
+\bibliographystyle{unsrt}
+\bibliography{references}
+\endgroup
+\end{document}

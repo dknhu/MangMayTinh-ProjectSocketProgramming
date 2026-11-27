@@ -1,0 +1,84 @@
+{
+  "input_sha256": {
+    "udp-broadcast.png": "1c22bcb7c8be79be0b3c9b66d775ba4726a4e40d14645935b31411936abc94fb",
+    "tcp-handshake.png": "4382d61bc3025e23fa5f2682ef1ffb94dcb669c119a5f09cb62e8f6fbcf8c390",
+    "udp-broadcast.pcapng": "ef2b129e66528428655578334054b08a9c3170ac8063d8dccc92aae252296394"
+  },
+  "udp": {
+    "source": "udp-broadcast.pcapng and udp-broadcast.png",
+    "packets": [
+      {
+        "frame.number": "84728",
+        "frame.time_relative": "117.894348600",
+        "ip.src": "172.20.10.6",
+        "ip.dst": "255.255.255.255",
+        "udp.srcport": "61026",
+        "udp.dstport": "9999",
+        "udp.length": "29",
+        "udp.payload": "48454c4c4f7c4e68757c353030317c6f6e6c696e65"
+      },
+      {
+        "frame.number": "85017",
+        "frame.time_relative": "120.976342500",
+        "ip.src": "172.20.10.6",
+        "ip.dst": "255.255.255.255",
+        "udp.srcport": "61026",
+        "udp.dstport": "9999",
+        "udp.length": "29",
+        "udp.payload": "48454c4c4f7c4e68757c353030317c6f6e6c696e65"
+      },
+      {
+        "frame.number": "85405",
+        "frame.time_relative": "124.042047300",
+        "ip.src": "172.20.10.6",
+        "ip.dst": "255.255.255.255",
+        "udp.srcport": "61026",
+        "udp.dstport": "9999",
+        "udp.length": "29",
+        "udp.payload": "48454c4c4f7c4e68757c353030317c6f6e6c696e65"
+      },
+      {
+        "frame.number": "87056",
+        "frame.time_relative": "139.268502200",
+        "ip.src": "172.20.10.6",
+        "ip.dst": "255.255.255.255",
+        "udp.srcport": "61026",
+        "udp.dstport": "9999",
+        "udp.length": "29",
+        "udp.payload": "48454c4c4f7c4e68757c353030317c6f6e6c696e65"
+      }
+    ],
+    "first_two_intervals_seconds": [
+      "3.081993900",
+      "3.065704800"
+    ],
+    "scope": "Broadcast emitted by 172.20.10.6; no second-machine receive verified."
+  },
+  "tcp": {
+    "source": "tcp-handshake.png packet list; no separate TCP capture supplied",
+    "endpoint_a": "127.0.0.1:51129",
+    "endpoint_b": "127.0.0.1:5002",
+    "packets": [
+      {
+        "frame": 6893,
+        "flags": "SYN",
+        "seq_displayed": 0
+      },
+      {
+        "frame": 6894,
+        "flags": "SYN, ACK",
+        "seq_displayed": 0,
+        "ack_displayed": 1
+      },
+      {
+        "frame": 6895,
+        "flags": "ACK",
+        "seq_displayed": 1,
+        "ack_displayed": 1
+      }
+    ],
+    "selected_details_frame_in_original": 1634,
+    "figure_display": "Original PNG preserved; LaTeX clips the lower details pane for frame 1634.",
+    "scope": "TCP handshake over loopback, not two-machine LAN acceptance."
+  }
+}

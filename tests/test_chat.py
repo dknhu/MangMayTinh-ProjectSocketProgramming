@@ -192,9 +192,15 @@ class ChatServiceTests(unittest.TestCase):
         a, alice, ae = self.start_peer("Alice")
         b, bob, be = self.start_peer("Bob")
         connecting = threading.Barrier(2)
+        first_connects = set()
+        resolve_lock = threading.Lock()
 
         def resolve(pid):
-            connecting.wait(3)
+            with resolve_lock:
+                first = pid not in first_connects
+                first_connects.add(pid)
+            if first:
+                connecting.wait(3)
             return self.peers[pid]
 
         with patch.object(alice, "_resolve_peer", resolve), patch.object(bob, "_resolve_peer", resolve):
@@ -207,10 +213,10 @@ class ChatServiceTests(unittest.TestCase):
                                    and all(m.get("state", "sent") == "sent" for m in e["messages"]))
             br = self.conversation(be, a, lambda e: len(e["messages"]) == 40
                                    and all(m.get("state", "sent") == "sent" for m in e["messages"]))
-        self.assertEqual(sorted(m["text"] for m in ar["messages"] if not m["outgoing"]),
-                         sorted(f"Bob {i}" for i in range(20)))
-        self.assertEqual(sorted(m["text"] for m in br["messages"] if not m["outgoing"]),
-                         sorted(f"Alice {i}" for i in range(20)))
+        self.assertEqual([m["text"] for m in ar["messages"] if not m["outgoing"]],
+                         [f"Bob {i}" for i in range(20)])
+        self.assertEqual([m["text"] for m in br["messages"] if not m["outgoing"]],
+                         [f"Alice {i}" for i in range(20)])
         self.wait_until(lambda: len(alice._sessions.get(b, ())) == len(bob._sessions.get(a, ())) == 1)
         left, right = alice._sessions[b][0], bob._sessions[a][0]
         self.assertEqual(left.rank, right.rank)
@@ -255,6 +261,7 @@ class ChatServiceTests(unittest.TestCase):
             self.assertTrue(resolving.wait(2))
             high.send_message(low_id, payload)
             self.assertTrue(partial_sent.wait(2))
+            self.wait_until(lambda: low._current_session(high_id) is not None)
             with low._lock:
                 old_session = low._current_session(high_id)
             self.assertEqual(old_session.rank[0], high_id)
@@ -279,6 +286,53 @@ class ChatServiceTests(unittest.TestCase):
         low.send_message(high_id, "Phiên mới còn hoạt động")
         self.conversation(high_events, low_id, lambda e: e["messages"][-1]["text"]
                           == "Phiên mới còn hoạt động")
+
+    def test_session_replacement_waits_for_old_message_publication(self):
+        peers = [self.start_peer("Alice"), self.start_peer("Bob")]
+        (low_id, low, events), (high_id, high, _) = sorted(peers)
+        resolving, connect = threading.Event(), threading.Event()
+        old_read, publish_old = threading.Event(), threading.Event()
+        waiting = threading.Event()
+        original_handover = high._await_handover
+
+        def resolve(pid):
+            resolving.set()
+            if not connect.wait(5):
+                raise TimeoutError("Test did not release connect")
+            return self.peers[pid]
+
+        def read(sock):
+            header, payload = recv_frame(sock)
+            if header["type"] == "MSG" and payload == b"B 0":
+                old_read.set()
+                if not publish_old.wait(5):
+                    raise TimeoutError("Test did not release reader")
+            return header, payload
+
+        def handover(pid, session):
+            if any(s.retiring for s in high._sessions.get(pid, ())):
+                waiting.set()
+            return original_handover(pid, session)
+
+        with patch.object(low, "_resolve_peer", resolve), patch("src.chat.recv_frame", read), \
+                patch.object(high, "_await_handover", handover):
+            try:
+                low.select_peer(high_id)
+                self.assertTrue(resolving.wait(2))
+                high.send_message(low_id, "B 0")
+                self.assertTrue(old_read.wait(2))
+                connect.set()
+                self.wait_until(lambda: high._current_session(low_id) is not None
+                                and high._current_session(low_id).rank[0] == low_id)
+                high.send_message(low_id, "B 1")
+                self.assertTrue(waiting.wait(2))
+                self.assertEqual(low.get_conversation(high_id)["messages"], [])
+                publish_old.set()
+                received = self.conversation(events, high_id, lambda e: len(e["messages"]) == 2)
+                self.assertEqual([m["text"] for m in received["messages"]], ["B 0", "B 1"])
+            finally:
+                connect.set()
+                publish_old.set()
 
     def test_two_way_unicode_history_and_unread(self):
         a, alice, ae = self.start_peer("Alice")

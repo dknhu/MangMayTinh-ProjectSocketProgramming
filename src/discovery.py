@@ -4,6 +4,7 @@ import socket
 import threading
 import time
 import unicodedata
+from datetime import datetime
 
 from .protocol import peer_id
 
@@ -34,7 +35,8 @@ class DiscoveryService:
     RETRY_INITIAL = 1.0
     RETRY_MAX = 8.0
 
-    def __init__(self, local_peer, event_queue, udp_port=9999):
+    def __init__(self, local_peer, event_queue, udp_port=9999,
+                 broadcast_address="255.255.255.255", debug=False):
         self.local_peer = dict(local_peer)
         self.local_peer["name"] = validate_name(local_peer["name"])
         self.local_peer["ip"] = validate_ip(local_peer["ip"])
@@ -47,6 +49,11 @@ class DiscoveryService:
             raise ValueError("UDP port must be between 1 and 65535")
         self.events = event_queue
         self.udp_port = udp_port
+        address = ipaddress.IPv4Address(broadcast_address)
+        if address.is_unspecified:
+            raise ValueError("Discovery destination cannot be 0.0.0.0")
+        self.broadcast_address = str(address)
+        self.debug = debug
         self._peers = {}
         self._lock = threading.RLock()
         self._lifecycle = threading.RLock()
@@ -57,6 +64,11 @@ class DiscoveryService:
         self._next_send = 0.0
         self._state = "stopped"
         self._retry_delay = self.RETRY_INITIAL
+
+    def _debug(self, message):
+        if self.debug:
+            self.events.put_nowait({"type": "debug", "timestamp": datetime.now().isoformat(timespec="milliseconds"),
+                                   "message": message, "monotonic": time.monotonic()})
 
     def _report_error(self, error):
         self.events.put({"type": "operation_failed", "error": f"Discovery: {error}"})
@@ -172,7 +184,9 @@ class DiscoveryService:
         if status is not None:
             presence["status"] = status
         message = "HELLO|{name}|{tcp_port}|{status}".format(**presence)
-        self._sender.sendto(message.encode("utf-8"), ("255.255.255.255", self.udp_port))
+        target = (self.broadcast_address, self.udp_port)
+        self._sender.sendto(message.encode("utf-8"), target)
+        self._debug(f"UDP SEND {self._sender.getsockname()} -> {target} {message!r}")
         self._next_send = time.monotonic() + self.HEARTBEAT_INTERVAL
 
     def _parse_presence(self, data, source_ip):
@@ -201,8 +215,11 @@ class DiscoveryService:
         if peer is None or peer["peer_id"] == self.local_peer["peer_id"]:
             return
         with self._lock:
+            old = self._peers.get(peer["peer_id"])
             self._peers[peer["peer_id"]] = peer
             self.events.put({"type": "peer_upsert", "peer": peer.copy()})
+            change = "NEW" if old is None else "UPDATE"
+            self._debug(f"PEER {change} {peer['peer_id']} status={peer['status']} last_seen={peer['last_seen']:.3f}")
 
     def _expire_peers(self):
         now = time.monotonic()
@@ -210,6 +227,7 @@ class DiscoveryService:
             expired = [pid for pid, peer in self._peers.items()
                        if now - peer["last_seen"] > self.PEER_TIMEOUT]
             for pid in expired:
+                self._debug(f"TIMEOUT {pid} offline elapsed={now - self._peers[pid]['last_seen']:.3f}s")
                 del self._peers[pid]
                 self.events.put({"type": "peer_removed", "peer_id": pid})
 
@@ -246,6 +264,7 @@ class DiscoveryService:
                 if receiver is self._receiver and not self._stop.is_set():
                     raise
         else:
+            self._debug(f"UDP RECV {address} -> {receiver.getsockname()} {data!r}")
             with self._lock:
                 # set_status may have invalidated this socket while recv was pending.
                 if receiver is self._receiver and self._state == "running" and not self._stop.is_set():
@@ -282,3 +301,32 @@ class DiscoveryService:
                 self._state = "stopped"
                 self._close_sockets()
                 self._clear_peers()
+
+
+class LocalDiscovery(DiscoveryService):
+    """UDP fan-out on Windows loopback, independent processes, shared port.
+
+    Loopback broadcast is not delivered reliably on Windows. Multicast with
+    interface 127.0.0.1 and TTL 0 reaches every joined listener on this host.
+    No registry, shared state, coordinator or fixed peer list is involved.
+    """
+
+    GROUP = "239.255.99.99"
+
+    def __init__(self, local_peer, event_queue, udp_port=9999, debug=False):
+        if local_peer["ip"] != "127.0.0.1":
+            raise ValueError("Local discovery requires 127.0.0.1")
+        super().__init__(local_peer, event_queue, udp_port, self.GROUP, debug)
+
+    def _open_sockets(self):
+        super()._open_sockets()
+        interface = socket.inet_aton("127.0.0.1")
+        self._receiver.setsockopt(socket.IPPROTO_IP, socket.IP_ADD_MEMBERSHIP,
+                                  socket.inet_aton(self.GROUP) + interface)
+        self._sender.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_IF, interface)
+        self._sender.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_LOOP, 1)
+        self._sender.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_TTL, 0)
+
+    def _accept_presence(self, data, source_ip):
+        if source_ip == "127.0.0.1":
+            super()._accept_presence(data, source_ip)

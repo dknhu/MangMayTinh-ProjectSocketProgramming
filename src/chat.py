@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 import socket
 import threading
 import time
+from datetime import datetime
 
 from .protocol import MAX_CONTROL_BYTES, ProtocolError, peer_id, recv_frame, send_frame
 
@@ -36,6 +37,7 @@ class _Conversation:
     messages: deque = field(default_factory=lambda: deque(maxlen=MAX_HISTORY))
     unread: int = 0
     revision: int = 0
+    next_id: int = 1
 
 
 @dataclass(eq=False)
@@ -45,13 +47,16 @@ class _Session:
     rank: tuple
     retiring: bool = False
     write_lock: threading.Lock = field(default_factory=threading.Lock)
+    retire_sent: bool = False
+    handover: threading.Event = field(default_factory=threading.Event)
+    remote_drained: bool = False
 
 
 class ChatService:
     """Expose quick GUI callbacks and run socket I/O on background workers."""
 
     def __init__(self, local_peer, event_queue, resolve_peer, file_receiver,
-                 bind_host="0.0.0.0"):
+                 bind_host="0.0.0.0", debug=False):
         self._local = dict(local_peer)
         if self._local["peer_id"] != peer_id(self._local["ip"], self._local["tcp_port"]):
             raise ValueError("local_peer.peer_id phải khớp IP:TCP port")
@@ -69,6 +74,12 @@ class ChatService:
         self._outboxes = {}
         self._conversations = {}
         self._active = None
+        self.debug = debug
+
+    def _debug(self, message):
+        if self.debug:
+            self._events.put_nowait({"type": "debug", "timestamp": datetime.now().isoformat(timespec="milliseconds"),
+                                    "message": message, "monotonic": time.monotonic()})
 
     def start_listener(self):
         with self._lock:
@@ -109,10 +120,12 @@ class ChatService:
             self._require_running()
             self._active = peer_id
             if peer_id is not None:
+                unread = self._conversation(peer_id).unread
                 self._conversation(peer_id).unread = 0
-                self._publish(peer_id)
+                snapshot = self._publish(peer_id)
                 if self._current_session(peer_id) is None and peer_id not in self._outboxes:
                     self._enqueue(peer_id, (None, b""))
+                return {**snapshot, "previous_unread": unread}
 
     def send_message(self, peer_id, text):
         if not isinstance(text, str) or not text.strip():
@@ -124,8 +137,23 @@ class ChatService:
             self._require_running()
             message = {"text": text, "outgoing": True, "state": "pending"}
             self._enqueue(peer_id, (message, payload))
-            self._conversation(peer_id).messages.append(message)
+            self._append_message(peer_id, message)
             self._publish(peer_id)
+
+    def _append_message(self, pid, message):
+        conversation = self._conversation(pid)
+        message["id"] = conversation.next_id
+        conversation.next_id += 1
+        conversation.messages.append(message)
+
+    def get_conversation(self, pid):
+        """Return a locked snapshot for non-GUI consumers such as the CLI."""
+        with self._lock:
+            conversation = self._conversations.get(pid)
+            if conversation is None:
+                return {"revision": 0, "unread": 0, "messages": []}
+            return {"revision": conversation.revision, "unread": conversation.unread,
+                    "messages": [dict(m) for m in conversation.messages]}
 
     def leave_chat(self, peer_id):
         with self._lock:
@@ -154,11 +182,13 @@ class ChatService:
         # Caller holds the state lock so revision and snapshot stay in order.
         conversation = self._conversation(pid)
         conversation.revision += 1
-        self._events.put_nowait({
+        snapshot = {
             "type": "conversation", "peer_id": pid, "revision": conversation.revision,
             "unread": conversation.unread,
             "messages": [dict(message) for message in conversation.messages],
-        })
+        }
+        self._events.put_nowait(snapshot)
+        return snapshot
 
     def _error(self, error):
         self._events.put_nowait({"type": "operation_failed", "error": str(error)})
@@ -281,6 +311,8 @@ class ChatService:
         sessions = self._sessions.setdefault(pid, [])
         current = self._current_session(pid)
         sessions.append(session)
+        self._events.put_nowait({"type": "connection_opened", "peer_id": pid, "name": session.name})
+        self._debug(f"TCP OPEN {session.sock.getsockname()} <-> {session.sock.getpeername()} peer={pid}")
         if current is None:
             return
         loser = max((current, session), key=lambda candidate: candidate.rank)
@@ -288,13 +320,24 @@ class ChatService:
         self._start_worker(self._retire, loser)
 
     def _retire(self, session):
-        # Finish any in-flight frame, then FIN. The reader drains the peer's
-        # already-sent frames until its FIN, without replaying any message.
+        # Marker follows every old MSG under the same write lock. The peer
+        # acknowledges it only after publishing those messages, so a new
+        # connection cannot overtake data still being read on this one.
         with session.write_lock:
             try:
-                session.sock.shutdown(socket.SHUT_WR)
+                if not session.retire_sent:
+                    send_frame(session.sock, {"type": "BYE", "reason": "retire"})
+                    session.retire_sent = True
             except OSError:
                 pass
+
+    def _await_handover(self, pid, current):
+        with self._lock:
+            previous = [s for s in self._sessions.get(pid, ()) if s is not current and s.retiring]
+        deadline = time.monotonic() + OPEN_TIMEOUT
+        for old in previous:
+            if not old.handover.wait(max(0, deadline - time.monotonic())) or not old.remote_drained:
+                raise ConnectionError("Không xác nhận được thứ tự tin khi đổi kết nối TCP")
 
     def _send(self, pid, outbox):
         while True:
@@ -310,6 +353,7 @@ class ChatService:
                 while True:
                     if session is None:
                         session = self._connect(pid, outbox)
+                    self._await_handover(pid, session)
                     with session.write_lock:
                         with self._lock:
                             if self._stopped or self._outboxes.get(pid) is not outbox:
@@ -377,6 +421,19 @@ class ChatService:
             while True:
                 header, payload = recv_frame(session.sock)
                 if header["type"] == "BYE":
+                    if header.get("reason") == "retire":
+                        with self._lock:
+                            session.retiring = True
+                        self._retire(session)
+                        with session.write_lock:
+                            send_frame(session.sock, {"type": "BYE", "reason": "drained"})
+                        continue
+                    if header.get("reason") == "drained" and session.retiring:
+                        session.remote_drained = True
+                        session.handover.set()
+                        with session.write_lock:
+                            session.sock.shutdown(socket.SHUT_WR)
+                        continue
                     with self._lock:
                         if (not self._stopped and not session.retiring
                                 and session in self._sessions.get(pid, ())):
@@ -389,7 +446,7 @@ class ChatService:
                     if self._stopped or session not in self._sessions.get(pid, ()):
                         return
                     conversation = self._conversation(pid)
-                    conversation.messages.append({
+                    self._append_message(pid, {
                         "text": text, "sender": session.name, "outgoing": False,
                     })
                     if self._active != pid:
@@ -404,12 +461,15 @@ class ChatService:
             self._drop(pid, session)
 
     def _drop(self, pid, session):
+        session.handover.set()  # Also unblock a sender during leave/stop/error.
         with self._lock:
             sessions = self._sessions.get(pid)
             if sessions and session in sessions:
                 sessions.remove(session)
                 if not sessions:
                     del self._sessions[pid]
+                    self._events.put_nowait({"type": "connection_closed", "peer_id": pid, "name": session.name})
+            self._debug(f"TCP CLOSE peer={pid} rank={session.rank}")
         with session.write_lock:
             self._release(session.sock)
 
