@@ -4,13 +4,13 @@ from tkinter import font
 
 THEMES = {
     "light": dict(bg="#F7F8FC", surface="#FFFFFF", elevated="#F0F1FA", text="#17213D",
-                  muted="#626B83", accent="#5046E5", violet="#8174F5", pink="#D47CBF",
+                  muted="#596279", accent="#5046E5", violet="#8174F5", pink="#D47CBF",
                   peach="#F4A18A", incoming="#ECECFF", outgoing="#5046C8", border="#E4E7F0",
-                  danger="#A32945", on_accent="#FFFFFF"),
+                  danger="#A32945", on_accent="#FFFFFF", selected="#E4E1FF"),
     "dark": dict(bg="#14182B", surface="#1D2338", elevated="#252C44", text="#F1F3FF",
                  muted="#B5BED5", accent="#A79CFF", violet="#8174F5", pink="#D47CBF",
                  peach="#F4A18A", incoming="#303750", outgoing="#6558DF", border="#39415A",
-                 danger="#FFA6BA", on_accent="#FFFFFF"),
+                 danger="#FFA6BA", on_accent="#FFFFFF", selected="#383653"),
 }
 
 
@@ -44,7 +44,7 @@ class History(tk.Canvas):
         self.positions = []
         self.new_count = 0
         self.body_font = font.Font(family="Segoe UI", size=11)
-        self.small_font = font.Font(family="Segoe UI", size=9)
+        self.small_font = font.Font(family="Segoe UI", size=10)
         self.bind("<Configure>", lambda e: self.draw())
         self.bind("<MouseWheel>", self.wheel)
         self.bind("<Prior>", lambda e: self.yview_scroll(-1, "pages"))
@@ -104,32 +104,46 @@ class History(tk.Canvas):
         for message in self.messages:
             outgoing = message.get("outgoing", False)
             if prior_out is not None and outgoing != prior_out:
-                y += 12
+                y += 18
             max_width = min(540, int(width * .74))
             text = message["text"]
             natural = max((self.body_font.measure(line) for line in text.splitlines()), default=20)
-            bubble_width = min(max_width, max(92, natural + 30))
+            bubble_width = min(max_width, max(104, natural + 36))
             x = width - bubble_width - 28 if outgoing else 28
-            item = self.create_text(x+15, y+12, anchor="nw", text=text, width=bubble_width-30,
+            item = self.create_text(x+18, y+16, anchor="nw", text=text, width=bubble_width-36,
                                     font=self.body_font, fill=t["on_accent"] if outgoing else t["text"])
             box = self.bbox(item)
-            height = max(44, box[3]-box[1]+24)
-            r = 14
+            height = max(50, box[3]-box[1]+32)
+            r = 18
             points = [x+r,y,x+bubble_width-r,y,x+bubble_width,y,x+bubble_width,y+r,
                       x+bubble_width,y+height-r,x+bubble_width,y+height,x+bubble_width-r,y+height,
                       x+r,y+height,x,y+height,x,y+height-r,x,y+r,x,y]
-            shape = self.create_polygon(points, smooth=True, fill=t["outgoing"] if outgoing else t["incoming"], outline="")
+            shape = self.create_polygon(points, smooth=True, splinesteps=24,
+                                        fill=t["outgoing"] if outgoing else t["incoming"], outline="")
             self.tag_lower(shape, item)
+            if outgoing:
+                # A small ribbon inside the bubble, never a gradient behind text.
+                colors = (t["violet"], t["pink"], t["peach"])
+                length = min(72, bubble_width-2*r)
+                for i in range(24):
+                    value = i / 23 * 2
+                    left = min(1, int(value))
+                    ratio = value-left
+                    a, b = colors[left], colors[left+1]
+                    rgb = tuple(round(int(a[j:j+2], 16)*(1-ratio)+int(b[j:j+2], 16)*ratio)
+                                for j in (1, 3, 5))
+                    self.create_line(x+r+i*length/24, y+6, x+r+(i+1)*length/24, y+6,
+                                     fill="#%02x%02x%02x" % rgb, width=2)
             state = message.get("state", "sent")
             label = {"pending": "◷ Đang gửi", "sent": "✓ Đã gửi qua TCP", "failed": "! Gửi lỗi · Khôi phục bản nháp"}.get(state, state)
-            extra = 22 if outgoing else 6
+            extra = self.small_font.metrics("linespace") + 10 if outgoing else 6
             if outgoing:
                 status = self.create_text(x+bubble_width, y+height+5, anchor="ne", text=label,
                                           font=self.small_font, fill=t["danger"] if state == "failed" else t["muted"])
                 if state == "failed":
                     self.tag_bind(status, "<Button-1>", lambda e, value=text: self.recover(value))
             self.positions.append((message["id"], y, height+extra))
-            y += height + extra + 8
+            y += height + extra + 10
             prior_out = outgoing
         self.configure(scrollregion=(0, 0, width, max(y+20, self.winfo_height())))
         if bottom:

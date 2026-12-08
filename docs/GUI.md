@@ -157,3 +157,38 @@ Do this in a separate branch/commit after reviewing the core GUI:
 5. Test updated↔updated, updated↔unmodified CLI/legacy in both initiating
    directions, unsupported/malformed frames, retirement, timeout, shutdown and
    traffic bounds before enabling the feature. No protocol change is shipped here.
+
+## Focused visual polish
+
+The subsequent presentation pass keeps the sidebar/conversation/composer layout,
+all backend services and event/state handling. Bubbles have consistent 18px
+corners, increased padding/group spacing and a small indigo/violet/pink/peach
+ribbon outside the text area. Secondary text uses larger type and a darker Light
+theme tone. Selected, hover, keyboard focus and disabled states remain textual
+and high contrast. The composer retains the same Text instance and uses two
+visible lines with balanced attachment/send controls; longer drafts still scroll.
+
+File transfers use two-line rows (direction/name + peer; state/percent + sizes).
+Columns fit the available width with no horizontal scrollbar. Full exact byte
+counts, paths, SHA-256 and errors remain in the existing details dialog; errors
+also remain inline. No new transfer state or networking behavior was introduced.
+The dormant typing component stays unshown and receives no synthetic signals.
+
+New regression checks cover long peer names at 860×620, visible header actions,
+usable history with the file panel expanded, columns fitting their viewport,
+Tab skipping disabled Send, text contrast >=4.5:1, and draft/cursor/selection/focus
+preservation during a real incoming binary transfer followed by theme switching.
+All existing tests are retained. The full suite passed **91 tests in 86.021
+seconds**, no skips, using the exact unittest command documented above;
+`git diff --check` passed. Final output is in `gui-evidence/polish-tests.log`.
+
+The user reported successful manual Light/Dark, two-way chat and file-transfer
+checks **before this polish**. Existing light.jpg/dark.jpg are pre-polish images.
+Post-polish screenshot inspection is PENDING: both desktop tools returned a
+window-owner/handle error for the running Python GUI after refreshing inventory.
+Physical LAN, real Windows IME composition and multiple-DPI human checks remain
+pending; automated Unicode tests do not replace them.
+
+The previously reviewed minor new-message badge behavior (scrolling manually to
+the bottom does not clear it until the jump button or another snapshot update)
+is unchanged by this presentation-only pass.

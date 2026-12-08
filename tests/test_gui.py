@@ -180,6 +180,62 @@ class DesktopTests(unittest.TestCase):
         self.assertEqual(self.ui.state.draft(bid).text, "Bản nháp B")
         self.assertIsNone(self.ui.typing.timer)
 
+    def test_polish_layout_keyboard_and_file_events_preserve_editor(self):
+        self.start_ui()
+        remote = self.peer("W"*64)
+        self.select(remote.local_peer["peer_id"])
+        ui = self.ui
+        self.root.geometry("860x620")
+        ui.toggle_transfers()
+        self.pump()
+        header = ui.title.master.master
+        from tkinter import ttk
+        for button in header.winfo_children():
+            if isinstance(button, ttk.Button):
+                self.assertTrue(button.winfo_ismapped())
+                self.assertLessEqual(button.winfo_rootx()+button.winfo_width(),
+                                     self.root.winfo_rootx()+self.root.winfo_width())
+        self.assertGreaterEqual(ui.history.winfo_height(), 80)
+        width = sum(ui.transfer_view.column(column, "width") for column in ("file", "state"))
+        self.assertLessEqual(width, ui.transfer_view.winfo_width())
+        ui.composer.focus_force()
+        self.pump()
+        ui.composer.event_generate("<Tab>")
+        self.root.update()
+        self.assertNotEqual(self.root.focus_get(), ui.send_button)
+        ui.composer.insert("1.0", "Bản nháp tiếng Việt\nGiữ nguyên khi truyền file")
+        ui.composer.mark_set("insert", "1.6")
+        ui.composer.tag_add("sel", "1.1", "1.4")
+        ui.composer.focus_force()
+        self.pump()
+        before = self.contents()
+        source = self.folder / "polish.bin"
+        source.write_bytes(bytes(range(256))*2048)
+        remote.files.send_file(remote.resolve_peer(ui.app.local_peer["peer_id"]), source)
+        self.wait(lambda: any(e["type"] == "transfer_completed" for e in ui.state.transfers.values()), 10)
+        self.assertEqual(self.contents(), before)
+        ui.toggle_theme()
+        self.pump()
+        self.assertEqual(self.contents(), before)
+        self.assertFalse(ui.typing.find_all())
+        self.assertIsNone(ui.typing.timer)
+
+    def test_theme_text_contrast(self):
+        self.pump()
+        from src.gui_widgets import THEMES
+        def luminance(color):
+            channels = [int(color[i:i+2], 16)/255 for i in (1, 3, 5)]
+            channels = [c/12.92 if c <= .04045 else ((c+.055)/1.055)**2.4 for c in channels]
+            return sum(c*w for c, w in zip(channels, (.2126, .7152, .0722)))
+        for name, theme in THEMES.items():
+            pairs = [(fg, bg) for fg in ("text", "muted")
+                     for bg in ("bg", "surface", "elevated", "incoming", "selected")]
+            pairs += [("on_accent", "outgoing")]
+            for fg, bg in pairs:
+                a, b = sorted((luminance(theme[fg]), luminance(theme[bg])))
+                with self.subTest(theme=name, foreground=fg, background=bg):
+                    self.assertGreaterEqual((b+.05)/(a+.05), 4.5)
+
     def test_captured_send_and_validation_failure_preserve_new_draft(self):
         self.start_ui()
         a, b = self.peer(), self.peer("Minh")

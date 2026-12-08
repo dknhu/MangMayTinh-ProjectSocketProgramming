@@ -58,16 +58,18 @@ class Messenger:
         s = self.styles
         s.configure(".", background=t["surface"], foreground=t["text"], font=("Segoe UI", 10), bordercolor=t["border"], lightcolor=t["border"], darkcolor=t["border"])
         s.configure("TButton", padding=(12, 8), background=t["elevated"], borderwidth=0, focusthickness=2, focuscolor=t["accent"])
-        s.map("TButton", background=[("active", t["incoming"])], foreground=[("disabled", t["muted"])])
+        s.map("TButton", background=[("disabled", t["elevated"]), ("pressed", t["selected"]), ("active", t["incoming"])], foreground=[("disabled", t["muted"])])
         s.configure("Primary.TButton", background=t["outgoing"], foreground="white", padding=(18, 10))
-        s.map("Primary.TButton", background=[("active", "#5145B7"), ("disabled", t["elevated"])], foreground=[("disabled", t["muted"])])
+        s.map("Primary.TButton", background=[("disabled", t["elevated"]), ("active", "#5145B7")], foreground=[("disabled", t["muted"])])
+        s.configure("Composer.TButton", padding=(12, 12), font=("Segoe UI", 10, "bold"))
+        s.configure("Send.Primary.TButton", padding=(18, 12), font=("Segoe UI", 11, "bold"))
         s.configure("TEntry", fieldbackground=t["elevated"], foreground=t["text"], insertcolor=t["text"], padding=9)
         s.configure("TCombobox", fieldbackground=t["elevated"], foreground=t["text"], padding=7, arrowcolor=t["text"])
         s.map("TCombobox", fieldbackground=[("readonly", t["elevated"])], foreground=[("readonly", t["text"])])
-        s.configure("Treeview", background=t["surface"], fieldbackground=t["surface"], foreground=t["text"], rowheight=66, borderwidth=0)
-        s.map("Treeview", background=[("selected", t["incoming"])], foreground=[("selected", t["text"])])
+        s.configure("Treeview", background=t["surface"], fieldbackground=t["surface"], foreground=t["text"], rowheight=72, borderwidth=0, font=("Segoe UI", 11))
+        s.map("Treeview", background=[("selected", t["selected"])], foreground=[("selected", t["text"])])
         s.layout("Treeview", [("Treeview.treearea", {"sticky": "nswe"})])
-        s.configure("Files.Treeview", rowheight=34)
+        s.configure("Files.Treeview", rowheight=48, font=("Segoe UI", 10))
         s.configure("Horizontal.TProgressbar", background=t["violet"], troughcolor=t["elevated"], borderwidth=0)
         for scrollbar in ("Vertical.TScrollbar", "Horizontal.TScrollbar"):
             s.configure(scrollbar, background=t["elevated"], troughcolor=t["bg"], arrowcolor=t["muted"], bordercolor=t["bg"])
@@ -213,7 +215,7 @@ class Messenger:
         self.search = tk.StringVar(self.root)
         searchbox = self.frame(sidebar)
         searchbox.grid(row=3, column=0, sticky="ew", pady=(0, 10))
-        self.label(searchbox, "TÌM NGƯỜI · TÊN HOẶC IP", fg="muted", font=("Segoe UI", 8, "bold")).pack(anchor="w", pady=(0, 6))
+        self.label(searchbox, "TÌM NGƯỜI · TÊN HOẶC IP", fg="muted", font=("Segoe UI", 9, "bold")).pack(anchor="w", pady=(0, 6))
         self.search_entry = ttk.Entry(searchbox, textvariable=self.search)
         self.search_entry.pack(fill="x")
         self.search_entry.insert(0, "")
@@ -231,22 +233,23 @@ class Messenger:
         self.theme_button.grid(row=6, column=0, sticky="ew", pady=4)
         self.button(sidebar, "Cấu hình & trợ giúp · F1", self.help).grid(row=7, column=0, sticky="ew", pady=4)
         self.label(sidebar, f"{self.settings.mode} · {self.app.local_peer['peer_id']}\nUDP {self.app.discovery.udp_port}",
-                   fg="muted", font=("Segoe UI", 9), justify="left").grid(row=8, column=0, sticky="w", pady=(12, 0))
+                   fg="muted", font=("Segoe UI", 10), justify="left").grid(row=8, column=0, sticky="w", pady=(12, 0))
         main = self.frame(self.shell, "bg")
         main.grid(row=0, column=1, sticky="nsew")
         main.columnconfigure(0, weight=1)
         main.rowconfigure(1, weight=1)
-        header = self.frame(main, padx=25, pady=18)
+        header = self.frame(main, padx=24, pady=14)
         header.grid(row=0, column=0, sticky="ew")
-        Ombre(header).pack(side="bottom", fill="x", pady=(16, 0))
+        header.columnconfigure(0, weight=1)
+        Ombre(header).grid(row=1, column=0, columnspan=3, sticky="ew", pady=(12, 0))
         titlebox = self.frame(header)
-        titlebox.pack(side="left", fill="x", expand=True)
-        self.title = self.label(titlebox, "Không gian trò chuyện", font=("Segoe UI", 18, "bold"))
-        self.title.pack(anchor="w")
-        self.subtitle = self.label(titlebox, "Chọn một người ở danh sách bên trái", fg="muted")
-        self.subtitle.pack(anchor="w", pady=(4, 0))
-        self.button(header, "Sao chép IP", self.copy_endpoint).pack(side="right", padx=4)
-        self.button(header, "Rời chat", self.leave).pack(side="right", padx=4)
+        titlebox.grid(row=0, column=0, sticky="ew", padx=(0, 12))
+        self.title = self.label(titlebox, "Không gian trò chuyện", width=1, anchor="w", font=("Segoe UI", 18, "bold"))
+        self.title.pack(fill="x")
+        self.subtitle = self.label(titlebox, "Chọn một người ở danh sách bên trái", width=1, anchor="w", fg="muted", font=("Segoe UI", 10))
+        self.subtitle.pack(fill="x", pady=(4, 0))
+        self.button(header, "Rời chat", self.leave).grid(row=0, column=1, padx=4)
+        self.button(header, "Sao chép IP", self.copy_endpoint).grid(row=0, column=2, padx=4)
         historybox = self.frame(main, "bg")
         historybox.grid(row=1, column=0, sticky="nsew")
         self.history = History(historybox, self.recover, self.new_messages)
@@ -262,22 +265,20 @@ class Messenger:
         self.transfer_button = self.button(transferbar, "▸ File đã chia sẻ (0)", self.toggle_transfers)
         self.transfer_button.pack(side="left")
         self.button(transferbar, "Mở thư mục tải xuống", self.open_downloads).pack(side="right")
-        self.transfer_panel = self.frame(main, padx=20, pady=8)
+        self.transfer_panel = self.frame(main, padx=20, pady=4)
         self.transfer_rows = {}
         transfer_table = self.frame(self.transfer_panel)
         transfer_table.pack(fill="x")
-        self.transfer_view = ttk.Treeview(transfer_table, columns=("file", "state"), show="headings", height=2, selectmode="browse", style="Files.Treeview")
+        self.transfer_view = ttk.Treeview(transfer_table, columns=("file", "state"), show="", height=2, selectmode="browse", style="Files.Treeview")
         self.transfer_view.heading("file", text="File · người nhận/gửi")
         self.transfer_view.heading("state", text="Tiến độ / kết quả")
-        self.transfer_view.column("file", width=240)
-        self.transfer_view.column("state", width=320)
+        self.transfer_view.column("file", width=220, minwidth=80)
+        self.transfer_view.column("state", width=220, minwidth=80)
+        self.transfer_view.bind("<Configure>", self.fit_transfer_columns)
         vertical = ttk.Scrollbar(transfer_table, command=self.transfer_view.yview)
         vertical.pack(side="right", fill="y")
         self.transfer_view.configure(yscrollcommand=vertical.set)
         self.transfer_view.pack(fill="x")
-        transfer_scroll = ttk.Scrollbar(self.transfer_panel, orient="horizontal", command=self.transfer_view.xview)
-        transfer_scroll.pack(fill="x")
-        self.transfer_view.configure(xscrollcommand=transfer_scroll.set)
         self.transfer_view.bind("<Double-1>", self.transfer_details)
         self.transfer_view.bind("<Return>", self.transfer_details)
         transfer_actions = self.frame(self.transfer_panel)
@@ -287,26 +288,28 @@ class Messenger:
         self.cancel_button.pack(side="right")
         self.cancel_button.configure(state="disabled")
         self.transfer_view.bind("<<TreeviewSelect>>", self.update_cancel)
-        composebox = self.frame(main, padx=22, pady=14)
-        composebox.grid(row=6, column=0, sticky="ew", pady=(10, 0))
+        composebox = self.frame(main, padx=20, pady=10)
+        composebox.grid(row=6, column=0, sticky="ew", pady=(8, 0))
         self.typing = TypingDots(composebox)
-        # Reserved, stable height. No remote signal is fabricated by the GUI.
-        self.typing.pack(fill="x")
+        # Dormant until protocol negotiation exists; no empty decorative typing row.
         row = self.frame(composebox)
         row.pack(fill="x")
         row.columnconfigure(1, weight=1)
         self.attach_button = self.button(row, "+ File", self.attach)
+        self.attach_button.configure(style="Composer.TButton")
         self.attach_button.grid(row=0, column=0, padx=(0, 10))
-        self.composer = tk.Text(row, width=1, height=3, wrap="word", undo=True, relief="flat", padx=12, pady=10,
+        self.composer = tk.Text(row, width=1, height=2, wrap="word", undo=True, relief="flat", padx=14, pady=12,
                                 highlightthickness=1, font=("Segoe UI", 11), exportselection=False)
         self.composer.grid(row=0, column=1, sticky="nsew")
         self.composer.bind("<Return>", self.enter)
         self.composer.bind("<<Modified>>", self.edited)
-        self.composer.bind("<Tab>", lambda e: (self.send_button.focus_set(), "break")[-1])
+        self.composer.bind("<Tab>", self.composer_tab)
         self.send_button = self.button(row, "Gửi ↑", self.send, True)
+        self.send_button.configure(style="Send.Primary.TButton")
         self.send_button.grid(row=0, column=2, padx=(10, 0))
-        self.label(composebox, "Enter để gửi · Shift+Enter xuống dòng · Ctrl+O gửi file · Lịch sử tối đa 500 tin/người", fg="muted", font=("Segoe UI", 9)).pack(anchor="w", pady=(8, 0))
-        self.label(composebox, f"Downloads: {self.app.files.downloads_dir}", fg="muted", font=("Segoe UI", 8), wraplength=630, justify="left").pack(anchor="w", pady=(4, 0))
+        self.label(composebox, "Enter gửi · Shift+Enter xuống dòng · Ctrl+O gửi file", fg="muted", font=("Segoe UI", 10)).pack(anchor="w", pady=(8, 0))
+        self.downloads_label = self.label(composebox, f"Downloads: {self.app.files.downloads_dir}", fg="muted", width=1, anchor="w", font=("Segoe UI", 10))
+        self.downloads_label.pack(fill="x", pady=(4, 0))
         self.apply_theme()
         self.set_enabled()
         self.refresh_peers()
@@ -317,6 +320,18 @@ class Messenger:
             if self.state.active:
                 self.state.draft(self.state.active).generation += 1
             self.set_enabled()
+
+    def composer_tab(self, event):
+        # Respect ttk disabled-state traversal instead of focusing a disabled Send.
+        target = self.composer.tk_focusPrev() if event.state & 0x1 else self.composer.tk_focusNext()
+        target.focus_set()
+        return "break"
+
+    def fit_transfer_columns(self, event):
+        width = max(160, event.width-4)
+        left = int(width*.48)
+        self.transfer_view.column("file", width=left)
+        self.transfer_view.column("state", width=width-left)
 
     def save_draft(self):
         pid = self.state.active
@@ -543,17 +558,23 @@ class Messenger:
         if phase in ("started", "progress"):
             phase = event.get("stage", "transferring")
         labels = dict(preparing="Chuẩn bị", transferring="Đang truyền", awaiting_confirmation="Chờ FILE_OK", completed="Hoàn tất", failed="Lỗi", cancelled="Đã hủy")
-        detail = f"{labels.get(phase, phase)} · {event['percent']:.0f}% · {event['bytes_done']:,}/{event['total_bytes']:,} B"
-        detail += " " + str(event.get("error", event.get("warning", event.get("path", event.get("saved_as", "")))))
+        def size(value):
+            for unit in ("B", "KiB", "MiB", "GiB"):
+                if value < 1024 or unit == "GiB":
+                    return f"{value:.0f} {unit}" if unit == "B" else f"{value:.1f} {unit}"
+                value /= 1024
+        detail = (f"{labels.get(phase, phase)} · {event['percent']:.0f}%\n"
+                  f"{size(event['bytes_done'])} / {size(event['total_bytes'])}")
         peer = self.state.peers.get(event["peer_id"], {}).get("name", event["peer_id"])
-        values = (f"{'↑' if event['direction'] == 'send' else '↓'} {event['filename']} · {peer}", detail)
+        direction = "↑ Gửi" if event["direction"] == "send" else "↓ Nhận"
+        values = (f"{direction} · {event['filename']}\n{peer}", detail)
         if self.transfer_view.exists(tid):
             self.transfer_view.item(tid, values=values)
         else:
             self.transfer_view.insert("", 0, iid=tid, values=values)
         self.transfer_button.configure(text=f"▾ File đã chia sẻ ({len(self.state.transfers)})" if self.transfer_panel.winfo_manager() else f"▸ File đã chia sẻ ({len(self.state.transfers)})")
         if event.get("error") or event.get("warning"):
-            self.error.set(detail)
+            self.error.set(f"{event['filename']}: {event.get('error') or event.get('warning')}")
         self.update_cancel()
 
     def toggle_transfers(self):
