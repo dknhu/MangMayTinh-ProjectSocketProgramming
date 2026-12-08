@@ -1,11 +1,11 @@
-"""Ombre desktop messenger, backed by the same services as the CLI."""
+"""Warm-paper desktop messenger, backed by the same services as the CLI."""
 import os
 import queue
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
 
 from .gui_model import Commands, Draft, Preferences, Settings, State
-from .gui_widgets import History, Ombre, THEMES, TypingDots
+from .gui_widgets import History, PaperRule, THEMES, TypingDots
 
 
 class Messenger:
@@ -25,7 +25,8 @@ class Messenger:
         self.styles = ttk.Style(root)
         self.styles.theme_use("clam")
         self.roles = {}
-        self.root.title("LAN Chat · Ombre")
+        self.paper_rules = []
+        self.root.title("LAN Chat · Paper")
         self.root.geometry("1100x760")
         self.root.minsize(860, 620)
         self.root.protocol("WM_DELETE_WINDOW", self.close)
@@ -49,6 +50,12 @@ class Messenger:
         self.roles[widget] = (role, fg)
         return widget
 
+    def paper_rule(self, parent):
+        rule = PaperRule(parent)
+        rule.theme = THEMES[self.theme]
+        self.paper_rules.append(rule)
+        return rule
+
     def button(self, parent, text, command, primary=False):
         return ttk.Button(parent, text=text, command=command, style="Primary.TButton" if primary else "TButton")
 
@@ -57,25 +64,34 @@ class Messenger:
         self.root.configure(bg=t["bg"])
         s = self.styles
         s.configure(".", background=t["surface"], foreground=t["text"], font=("Segoe UI", 10), bordercolor=t["border"], lightcolor=t["border"], darkcolor=t["border"])
-        s.configure("TButton", padding=(12, 8), background=t["elevated"], borderwidth=0, focusthickness=2, focuscolor=t["accent"])
+        s.configure("TButton", padding=(12, 8), background=t["elevated"], borderwidth=1, relief="raised", focusthickness=2, focuscolor=t["accent"])
         s.map("TButton", background=[("disabled", t["elevated"]), ("pressed", t["selected"]), ("active", t["incoming"])], foreground=[("disabled", t["muted"])])
-        s.configure("Primary.TButton", background=t["outgoing"], foreground="white", padding=(18, 10))
-        s.map("Primary.TButton", background=[("disabled", t["elevated"]), ("active", "#5145B7")], foreground=[("disabled", t["muted"])])
+        s.configure("Primary.TButton", background=t["outgoing"], foreground=t["on_accent"], padding=(18, 10))
+        s.map("Primary.TButton", background=[("disabled", t["elevated"]), ("pressed", t["outgoing"]), ("active", t["hover"])], foreground=[("disabled", t["muted"])])
         s.configure("Composer.TButton", padding=(12, 12), font=("Segoe UI", 10, "bold"))
         s.configure("Send.Primary.TButton", padding=(18, 12), font=("Segoe UI", 11, "bold"))
         s.configure("TEntry", fieldbackground=t["elevated"], foreground=t["text"], insertcolor=t["text"], padding=9)
+        s.map("TEntry", bordercolor=[("focus", t["accent"])])
         s.configure("TCombobox", fieldbackground=t["elevated"], foreground=t["text"], padding=7, arrowcolor=t["text"])
-        s.map("TCombobox", fieldbackground=[("readonly", t["elevated"])], foreground=[("readonly", t["text"])])
-        s.configure("Treeview", background=t["surface"], fieldbackground=t["surface"], foreground=t["text"], rowheight=72, borderwidth=0, font=("Segoe UI", 11))
+        s.map("TCombobox", bordercolor=[("focus", t["accent"])], selectbackground=[("readonly", t["elevated"])], selectforeground=[("readonly", t["text"])], fieldbackground=[("readonly", t["elevated"])], foreground=[("readonly", t["text"])])
+        s.configure("Treeview", background=t["surface"], fieldbackground=t["surface"], foreground=t["text"], rowheight=72, borderwidth=0, font=("Segoe UI", 10))
         s.map("Treeview", background=[("selected", t["selected"])], foreground=[("selected", t["text"])])
         s.layout("Treeview", [("Treeview.treearea", {"sticky": "nswe"})])
-        s.configure("Files.Treeview", rowheight=48, font=("Segoe UI", 10))
-        s.configure("Horizontal.TProgressbar", background=t["violet"], troughcolor=t["elevated"], borderwidth=0)
+        s.configure("Files.Treeview", rowheight=48, font=("Segoe UI", 10), background=t["elevated"], fieldbackground=t["elevated"])
+        s.configure("Horizontal.TProgressbar", background=t["accent"], troughcolor=t["elevated"], borderwidth=0)
         for scrollbar in ("Vertical.TScrollbar", "Horizontal.TScrollbar"):
             s.configure(scrollbar, background=t["elevated"], troughcolor=t["bg"], arrowcolor=t["muted"], bordercolor=t["bg"])
             s.map(scrollbar, background=[("active", t["incoming"])])
         self.root.option_add("*TCombobox*Listbox.background", t["elevated"])
         self.root.option_add("*TCombobox*Listbox.foreground", t["text"])
+        self.root.option_add("*TCombobox*Listbox.selectBackground", t["selected"])
+        self.root.option_add("*TCombobox*Listbox.selectForeground", t["text"])
+        for rule in self.paper_rules[:]:
+            if rule.winfo_exists():
+                rule.theme = t
+                rule.draw()
+            else:
+                self.paper_rules.remove(rule)
         for widget, (background, foreground) in list(self.roles.items()):
             if widget.winfo_exists():
                 widget.configure(bg=t[background])
@@ -84,7 +100,7 @@ class Messenger:
             else:
                 del self.roles[widget]
         if hasattr(self, "composer"):
-            self.composer.configure(bg=t["elevated"], fg=t["text"], insertbackground=t["text"], selectbackground=t["outgoing"], selectforeground="white", highlightbackground=t["border"], highlightcolor=t["accent"])
+            self.composer.configure(bg=t["elevated"], fg=t["text"], insertbackground=t["text"], selectbackground=t["outgoing"], selectforeground=t["on_accent"], highlightbackground=t["border"], highlightcolor=t["accent"])
             self.history.theme = t
             self.history.draw()
             self.typing.configure(bg=t["surface"])
@@ -121,9 +137,9 @@ class Messenger:
             canvas.configure(scrollregion=(0, 0, width, max(height, card.winfo_reqheight()+40)))
         canvas.bind("<Configure>", layout)
         card.bind("<Configure>", layout)
-        self.label(card, "◒  LAN CHAT", fg="accent", font=("Segoe UI", 12, "bold")).pack(anchor="w")
-        Ombre(card).pack(fill="x", pady=(12, 4))
-        self.label(card, "Gần nhau hơn, trong cùng mạng.", font=("Segoe UI", 25, "bold")).pack(anchor="w", pady=(10, 6))
+        self.label(card, "LAN Chat /", fg="accent", font=("Cambria", 12, "bold")).pack(anchor="w")
+        self.paper_rule(card).pack(fill="x", pady=(12, 4))
+        self.label(card, "Gần nhau hơn, trong cùng mạng.", font=("Cambria", 25, "bold")).pack(anchor="w", pady=(10, 6))
         self.label(card, "Trò chuyện & chia sẻ file trực tiếp • Không cần máy chủ", fg="muted").pack(anchor="w", pady=(0, 18))
         self.fields = {}
         form = self.frame(card)
@@ -205,9 +221,9 @@ class Messenger:
         sidebar.grid_propagate(False)
         sidebar.columnconfigure(0, weight=1)
         sidebar.rowconfigure(4, weight=1)
-        self.label(sidebar, "◒  LAN CHAT", fg="accent", font=("Segoe UI", 18, "bold")).grid(row=0, column=0, sticky="w", pady=(0, 22))
+        self.label(sidebar, "LAN Chat /", fg="accent", font=("Cambria", 18, "bold")).grid(row=0, column=0, sticky="w", pady=(0, 22))
         name = self.app.local_peer["name"]
-        self.label(sidebar, f"{name[:2].upper()}   {name}", font=("Segoe UI", 12, "bold"), wraplength=245).grid(row=1, column=0, sticky="w")
+        self.label(sidebar, f"{name[:2].upper()}   {name}", font=("Cambria", 12, "bold"), wraplength=245).grid(row=1, column=0, sticky="w")
         self.status = tk.StringVar(self.root, "online")
         status = ttk.Combobox(sidebar, textvariable=self.status, values=("online", "away"), state="readonly", width=12)
         status.grid(row=2, column=0, sticky="w", pady=(8, 20))
@@ -215,7 +231,7 @@ class Messenger:
         self.search = tk.StringVar(self.root)
         searchbox = self.frame(sidebar)
         searchbox.grid(row=3, column=0, sticky="ew", pady=(0, 10))
-        self.label(searchbox, "TÌM NGƯỜI · TÊN HOẶC IP", fg="muted", font=("Segoe UI", 9, "bold")).pack(anchor="w", pady=(0, 6))
+        self.label(searchbox, "Danh bạ · tên hoặc IP", fg="muted", font=("Segoe UI", 10, "bold")).pack(anchor="w", pady=(0, 6))
         self.search_entry = ttk.Entry(searchbox, textvariable=self.search)
         self.search_entry.pack(fill="x")
         self.search_entry.insert(0, "")
@@ -241,10 +257,10 @@ class Messenger:
         header = self.frame(main, padx=24, pady=14)
         header.grid(row=0, column=0, sticky="ew")
         header.columnconfigure(0, weight=1)
-        Ombre(header).grid(row=1, column=0, columnspan=3, sticky="ew", pady=(12, 0))
+        self.paper_rule(header).grid(row=1, column=0, columnspan=3, sticky="ew", pady=(12, 0))
         titlebox = self.frame(header)
         titlebox.grid(row=0, column=0, sticky="ew", padx=(0, 12))
-        self.title = self.label(titlebox, "Không gian trò chuyện", width=1, anchor="w", font=("Segoe UI", 18, "bold"))
+        self.title = self.label(titlebox, "Không gian trò chuyện", width=1, anchor="w", font=("Cambria", 18, "bold"))
         self.title.pack(fill="x")
         self.subtitle = self.label(titlebox, "Chọn một người ở danh sách bên trái", width=1, anchor="w", fg="muted", font=("Segoe UI", 10))
         self.subtitle.pack(fill="x", pady=(4, 0))
@@ -646,7 +662,7 @@ class Messenger:
         window.configure(bg=THEMES[self.theme]["surface"])
         box = self.frame(window, padx=24, pady=24)
         box.pack(fill="both", expand=True)
-        self.label(box, "Kết nối trực tiếp, trong cùng mạng", font=("Segoe UI", 17, "bold")).pack(anchor="w")
+        self.label(box, "Kết nối trực tiếp, trong cùng mạng", font=("Cambria", 17, "bold")).pack(anchor="w")
         details = "Enter: gửi · Shift+Enter: xuống dòng\nCtrl+L: tìm người · Ctrl+O: gửi file · F1: trợ giúp\nCtrl+R: khôi phục tin lỗi gần nhất vào bản nháp trống\n\nĐã gửi = ghi thành công vào TCP, chưa phải đã đọc.\nTyping từ xa chưa được Protocol v1 hỗ trợ an toàn.\nLịch sử và bản nháp chỉ lưu trong RAM."
         if self.app:
             details += f"\n\n{self.app.local_peer['name']} · {self.settings.mode}\nTCP: {self.app.local_peer['peer_id']} · UDP: {self.app.discovery.udp_port}\nDownloads: {self.app.files.downloads_dir}\nFile rate: {self.settings.rate} byte/s\nĐể đổi cấu hình mạng, đóng và mở lại ứng dụng."

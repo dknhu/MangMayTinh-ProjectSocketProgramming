@@ -3,34 +3,31 @@ import tkinter as tk
 from tkinter import font
 
 THEMES = {
-    "light": dict(bg="#F7F8FC", surface="#FFFFFF", elevated="#F0F1FA", text="#17213D",
-                  muted="#596279", accent="#5046E5", violet="#8174F5", pink="#D47CBF",
-                  peach="#F4A18A", incoming="#ECECFF", outgoing="#5046C8", border="#E4E7F0",
-                  danger="#A32945", on_accent="#FFFFFF", selected="#E4E1FF"),
-    "dark": dict(bg="#14182B", surface="#1D2338", elevated="#252C44", text="#F1F3FF",
-                 muted="#B5BED5", accent="#A79CFF", violet="#8174F5", pink="#D47CBF",
-                 peach="#F4A18A", incoming="#303750", outgoing="#6558DF", border="#39415A",
-                 danger="#FFA6BA", on_accent="#FFFFFF", selected="#383653"),
+    "light": dict(bg="#DCC7A1", surface="#E7D2AE", elevated="#F4E6CC", text="#171411",
+                  muted="#514431", accent="#283647", incoming="#F0DFC0",
+                  outgoing="#283647", border="#B79D74", hover="#3D4D60",
+                  danger="#842C24", on_accent="#FFF3DF", selected="#CDB58D"),
+    "dark": dict(bg="#1F1A17", surface="#2A241F", elevated="#332C26", text="#F4E8D5",
+                 muted="#D2C1AA", accent="#C6A576", incoming="#382F27",
+                 outgoing="#45403A", border="#78654F", hover="#554A3D",
+                 danger="#F4AB97", on_accent="#FFF3DF", selected="#493D30"),
 }
 
 
-class Ombre(tk.Canvas):
-    """A four-pixel accent, repainted only on resize."""
+class PaperRule(tk.Canvas):
+    """A quiet printed rule; colors follow the surrounding paper surface."""
     def __init__(self, master):
         super().__init__(master, height=4, highlightthickness=0)
+        self.theme = THEMES["light"]
         self.bind("<Configure>", self.draw)
 
     def draw(self, event=None):
         self.delete("all")
-        stops = ("5046E5", "8174F5", "D47CBF", "F4A18A")
-        colors = [tuple(int(c[i:i+2], 16) for i in (0, 2, 4)) for c in stops]
+        t = self.theme
+        self.configure(bg=t["surface"])
         width = max(1, self.winfo_width())
-        for x in range(0, width, 3):
-            value = x / width * 3
-            left = min(2, int(value))
-            ratio = value-left
-            rgb = tuple(round(a+(b-a)*ratio) for a,b in zip(colors[left], colors[left+1]))
-            self.create_rectangle(x, 0, x+3, 4, fill="#%02x%02x%02x" % rgb, outline="")
+        self.create_line(0, 2, width, 2, fill=t["border"])
+        self.create_line(0, 2, min(40, width), 2, fill=t["accent"], width=2)
 
 
 class History(tk.Canvas):
@@ -94,7 +91,7 @@ class History(tk.Canvas):
             x = width / 2
             self.create_oval(x-26, 70, x+26, 122, fill=t["incoming"], outline="")
             self.create_text(x, 95, text="···", font=("Segoe UI", 25), fill=t["accent"])
-            self.create_text(x, 156, text="Một lời chào, một kết nối mới", font=("Segoe UI", 16, "bold"), fill=t["text"])
+            self.create_text(x, 156, text="Một lời chào, một kết nối mới", font=("Cambria", 16, "bold"), fill=t["text"])
             self.create_text(x, 190, text="Chọn một người và bắt đầu trò chuyện.\nTin nhắn chỉ được giữ trong phiên này.",
                              font=self.small_font, fill=t["muted"], justify="center")
             self.configure(scrollregion=(0, 0, width, 250))
@@ -114,26 +111,14 @@ class History(tk.Canvas):
                                     font=self.body_font, fill=t["on_accent"] if outgoing else t["text"])
             box = self.bbox(item)
             height = max(50, box[3]-box[1]+32)
-            r = 18
+            r = 12
             points = [x+r,y,x+bubble_width-r,y,x+bubble_width,y,x+bubble_width,y+r,
                       x+bubble_width,y+height-r,x+bubble_width,y+height,x+bubble_width-r,y+height,
                       x+r,y+height,x,y+height,x,y+height-r,x,y+r,x,y]
             shape = self.create_polygon(points, smooth=True, splinesteps=24,
-                                        fill=t["outgoing"] if outgoing else t["incoming"], outline="")
+                                        fill=t["outgoing"] if outgoing else t["incoming"],
+                                        outline=t["outgoing"] if outgoing else t["border"], width=1)
             self.tag_lower(shape, item)
-            if outgoing:
-                # A small ribbon inside the bubble, never a gradient behind text.
-                colors = (t["violet"], t["pink"], t["peach"])
-                length = min(72, bubble_width-2*r)
-                for i in range(24):
-                    value = i / 23 * 2
-                    left = min(1, int(value))
-                    ratio = value-left
-                    a, b = colors[left], colors[left+1]
-                    rgb = tuple(round(int(a[j:j+2], 16)*(1-ratio)+int(b[j:j+2], 16)*ratio)
-                                for j in (1, 3, 5))
-                    self.create_line(x+r+i*length/24, y+6, x+r+(i+1)*length/24, y+6,
-                                     fill="#%02x%02x%02x" % rgb, width=2)
             state = message.get("state", "sent")
             label = {"pending": "◷ Đang gửi", "sent": "✓ Đã gửi qua TCP", "failed": "! Gửi lỗi · Khôi phục bản nháp"}.get(state, state)
             extra = self.small_font.metrics("linespace") + 10 if outgoing else 6
