@@ -9,7 +9,8 @@ from unittest.mock import Mock, patch
 
 from src.chat import ChatService
 from src.file_transfer import FileTransferManager
-from src.main import Application, main, off_ui_thread
+from src.application import Application
+from src.main import main
 
 
 def available_port(ip, kind=socket.SOCK_STREAM):
@@ -59,17 +60,13 @@ class ApplicationTests(unittest.TestCase):
         chat.stop_listener.assert_called_once()
         files.stop_transfers.assert_called_once()
 
-    def test_lifecycle_worker_propagates_errors(self):
-        with self.assertRaisesRegex(ValueError, "Lifecycle failure"):
-            off_ui_thread(Mock(side_effect=ValueError("Lifecycle failure")))
-
     def test_invalid_cli_rejected_before_startup(self):
-        with patch("src.main.Application") as app, patch("sys.stderr"):
+        with patch("src.cli.Application") as app, patch("sys.stderr"):
             for args in (("--name", "Bad|name", "--ip", "127.0.0.1"),
                          ("--name", "Valid", "--ip", "0.0.0.0"),
                          ("--name", "Valid", "--ip", "127.0.0.1", "--tcp-port", "0")):
                 with self.subTest(args=args), self.assertRaises(SystemExit) as error:
-                    main(args)
+                    main([*args, "--local"])
                 self.assertEqual(error.exception.code, 2)
         app.assert_not_called()
 
@@ -119,21 +116,21 @@ class IntegratedNetworkTests(unittest.TestCase):
     def test_discovered_peers_chat_with_configured_source_ip_and_status(self):
         alice, bob = self.alice, self.bob
         aid, bid = alice.local_peer["peer_id"], bob.local_peer["peer_id"]
-        alice.actions().send_message(bid, "Chào Bob 🙂")
+        alice.chat.send_message(bid, "Chào Bob 🙂")
         received = self.wait_event(bob.events, lambda event: event["type"] in
                                    ("conversation", "operation_failed"))
         self.assertEqual(received["type"], "conversation", received)
         self.assertEqual(received["peer_id"], aid)
         self.assertEqual(received["messages"][-1]["text"], "Chào Bob 🙂")
         self.assertEqual(received["unread"], 1)
-        bob.actions().select_peer(aid)
+        bob.chat.select_peer(aid)
         opened = self.wait_event(bob.events, lambda event: event["type"] == "conversation")
         self.assertEqual(opened["unread"], 0)
-        bob.actions().send_message(aid, "Đã nhận")
+        bob.chat.send_message(aid, "Đã nhận")
         reply = self.wait_event(alice.events, lambda event: event["type"] == "conversation"
                                 and any(not message.get("outgoing") for message in event["messages"]))
         self.assertEqual(reply["messages"][-1]["text"], "Đã nhận")
-        alice.actions().set_status("away")
+        alice.discovery.set_status("away")
         changed = self.announce(alice, bob)
         self.assertEqual(changed["peer"]["status"], "away")
 
@@ -141,7 +138,7 @@ class IntegratedNetworkTests(unittest.TestCase):
         source = self.root / "binary.bin"
         body = bytes(range(256)) * 1024
         source.write_bytes(body)
-        self.alice.actions().send_file(self.bob.local_peer["peer_id"], source)
+        self.alice.files.send_file(self.alice.resolve_peer(self.bob.local_peer["peer_id"]), source)
         result = self.wait_event(self.alice.events, lambda event: event["type"] in
                                  ("transfer_completed", "transfer_failed"))
         self.assertEqual(result["type"], "transfer_completed", result)

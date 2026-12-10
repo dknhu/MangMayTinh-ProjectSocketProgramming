@@ -1,0 +1,11 @@
+\begin{tikzpicture}[font=\small,>=Stealth]
+\node at (0,0) {Bên gửi};
+\node at (11,0) {Bên nhận};
+\draw[dashed] (0,-.3) -- (0,-3.7);
+\draw[dashed] (11,-.3) -- (11,-3.7);
+\draw[->] (0,-.65) -- node[above]{Mở kết nối TCP riêng, gửi tên, kích thước và SHA-256} (11,-.65);
+\draw[->,thick] (0,-1.45) -- node[above]{Gửi nội dung tệp theo từng khối} (11,-1.45);
+\draw[->] (0,-2.25) -- node[above]{Báo đã gửi hết dữ liệu, chờ xác nhận} (11,-2.25);
+\node[draw,align=center,fill=black!3] at (11,-2.95) {Kiểm tra dữ liệu\\và lưu tệp};
+\draw[<-] (0,-3.65) -- node[above]{Xác nhận đã lưu thành công} (11,-3.65);
+\end{tikzpicture}

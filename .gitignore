@@ -4,5 +4,10 @@ __pycache__/
 .env
 .idea/
 .vscode/
-downloads/*
-!downloads/.gitkeep
+downloads/
+
+# Temporary test and editor output
+.pytest_cache/
+.coverage
+htmlcov/
+*.tmp

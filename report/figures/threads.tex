@@ -1,0 +1,12 @@
+\begin{tikzpicture}[font=\small,>=Stealth,box/.style={draw,rounded corners=2pt,align=center,minimum height=.85cm,text width=3.6cm}]
+\node[box] (cmd) at (0,0) {Nhận lệnh\\từ người dùng};
+\node[box] (udp) at (5.1,0) {Tìm người dùng\\và cập nhật trạng thái};
+\node[box] (tcp) at (10.2,0) {Gửi, nhận\\tin nhắn};
+\node[box] (file) at (10.2,-1.8) {Gửi, nhận tệp\\trên kết nối riêng};
+\node[box,fill=black!4] (q) at (5.1,-1.8) {Hàng đợi\\thông báo kết quả};
+\node[box] (out) at (0,-1.8) {Hiển thị tin nhắn\\và thông báo};
+\draw[->] (udp) -- (q);
+\draw[->] (tcp.south) -- (q.north east);
+\draw[->] (file) -- (q);
+\draw[->] (q) -- (out);
+\end{tikzpicture}

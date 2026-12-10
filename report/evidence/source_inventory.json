@@ -1,0 +1,713 @@
+{
+  "src/__init__.py": [],
+  "src/application.py": [
+    {
+      "kind": "ClassDef",
+      "name": "Application",
+      "line": 9,
+      "end_line": 66
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "__init__",
+      "line": 10,
+      "end_line": 30
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "resolve_peer",
+      "line": 32,
+      "end_line": 36
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "start",
+      "line": 38,
+      "end_line": 51
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "shutdown",
+      "line": 53,
+      "end_line": 66
+    }
+  ],
+  "src/chat.py": [
+    {
+      "kind": "ClassDef",
+      "name": "_OpenReader",
+      "line": 17,
+      "end_line": 32
+    },
+    {
+      "kind": "ClassDef",
+      "name": "_Conversation",
+      "line": 36,
+      "end_line": 40
+    },
+    {
+      "kind": "ClassDef",
+      "name": "_Session",
+      "line": 44,
+      "end_line": 52
+    },
+    {
+      "kind": "ClassDef",
+      "name": "ChatService",
+      "line": 55,
+      "end_line": 484
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "__init__",
+      "line": 20,
+      "end_line": 22
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "recv",
+      "line": 24,
+      "end_line": 32
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "__init__",
+      "line": 58,
+      "end_line": 77
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "_debug",
+      "line": 79,
+      "end_line": 82
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "start_listener",
+      "line": 84,
+      "end_line": 100
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "stop_listener",
+      "line": 102,
+      "end_line": 116
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "select_peer",
+      "line": 118,
+      "end_line": 128
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "send_message",
+      "line": 130,
+      "end_line": 141
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "_append_message",
+      "line": 143,
+      "end_line": 147
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "get_conversation",
+      "line": 149,
+      "end_line": 156
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "leave_chat",
+      "line": 158,
+      "end_line": 172
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "_require_running",
+      "line": 174,
+      "end_line": 176
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "_conversation",
+      "line": 178,
+      "end_line": 179
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "_publish",
+      "line": 181,
+      "end_line": 191
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "_error",
+      "line": 193,
+      "end_line": 194
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "_start_worker",
+      "line": 196,
+      "end_line": 211
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "_close",
+      "line": 214,
+      "end_line": 220
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "_release",
+      "line": 222,
+      "end_line": 225
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "_accept",
+      "line": 227,
+      "end_line": 250
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "_incoming",
+      "line": 252,
+      "end_line": 290
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "_enqueue",
+      "line": 292,
+      "end_line": 302
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "_current_session",
+      "line": 304,
+      "end_line": 307
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "_register_session",
+      "line": 309,
+      "end_line": 320
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "_retire",
+      "line": 322,
+      "end_line": 332
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "_await_handover",
+      "line": 334,
+      "end_line": 340
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "_send",
+      "line": 342,
+      "end_line": 380
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "_connect",
+      "line": 382,
+      "end_line": 417
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "_receive",
+      "line": 419,
+      "end_line": 461
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "_drop",
+      "line": 463,
+      "end_line": 474
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "_leave",
+      "line": 476,
+      "end_line": 484
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "run",
+      "line": 198,
+      "end_line": 203
+    }
+  ],
+  "src/cli.py": [
+    {
+      "kind": "FunctionDef",
+      "name": "lan_ip",
+      "line": 30,
+      "end_line": 44
+    },
+    {
+      "kind": "ClassDef",
+      "name": "Console",
+      "line": 47,
+      "end_line": 292
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "main",
+      "line": 295,
+      "end_line": 342
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "__init__",
+      "line": 48,
+      "end_line": 61
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "write",
+      "line": 63,
+      "end_line": 64
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "prompt",
+      "line": 66,
+      "end_line": 67
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "_name",
+      "line": 69,
+      "end_line": 70
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "start",
+      "line": 72,
+      "end_line": 74
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "stop",
+      "line": 76,
+      "end_line": 81
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "_consume",
+      "line": 83,
+      "end_line": 90
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "process_event",
+      "line": 92,
+      "end_line": 119
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "_conversation",
+      "line": 121,
+      "end_line": 135
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "_message",
+      "line": 137,
+      "end_line": 139
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "_transfer",
+      "line": 141,
+      "end_line": 160
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "list_peers",
+      "line": 162,
+      "end_line": 173
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "_find_peer",
+      "line": 175,
+      "end_line": 192
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "handle_line",
+      "line": 194,
+      "end_line": 201
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "_command",
+      "line": 203,
+      "end_line": 259
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "run",
+      "line": 261,
+      "end_line": 292
+    }
+  ],
+  "src/discovery.py": [
+    {
+      "kind": "FunctionDef",
+      "name": "validate_name",
+      "line": 12,
+      "end_line": 21
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "validate_ip",
+      "line": 24,
+      "end_line": 28
+    },
+    {
+      "kind": "ClassDef",
+      "name": "DiscoveryService",
+      "line": 31,
+      "end_line": 303
+    },
+    {
+      "kind": "ClassDef",
+      "name": "LocalDiscovery",
+      "line": 306,
+      "end_line": 332
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "__init__",
+      "line": 38,
+      "end_line": 66
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "_debug",
+      "line": 68,
+      "end_line": 71
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "_report_error",
+      "line": 73,
+      "end_line": 74
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "_open_sockets",
+      "line": 76,
+      "end_line": 85
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "start_discovery",
+      "line": 87,
+      "end_line": 112
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "_close_sockets",
+      "line": 114,
+      "end_line": 123
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "_clear_peers",
+      "line": 125,
+      "end_line": 129
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "_begin_retry",
+      "line": 131,
+      "end_line": 140
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "stop_discovery",
+      "line": 142,
+      "end_line": 155
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "get_peers",
+      "line": 157,
+      "end_line": 159
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "set_status",
+      "line": 161,
+      "end_line": 179
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "_send_presence",
+      "line": 181,
+      "end_line": 190
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "_parse_presence",
+      "line": 192,
+      "end_line": 211
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "_accept_presence",
+      "line": 213,
+      "end_line": 222
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "_expire_peers",
+      "line": 224,
+      "end_line": 232
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "_retry_once",
+      "line": 234,
+      "end_line": 251
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "_receive_once",
+      "line": 253,
+      "end_line": 271
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "_run",
+      "line": 273,
+      "end_line": 303
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "__init__",
+      "line": 316,
+      "end_line": 319
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "_open_sockets",
+      "line": 321,
+      "end_line": 328
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "_accept_presence",
+      "line": 330,
+      "end_line": 332
+    }
+  ],
+  "src/file_transfer.py": [
+    {
+      "kind": "ClassDef",
+      "name": "TransferCancelled",
+      "line": 25,
+      "end_line": 26
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "safe_filename",
+      "line": 29,
+      "end_line": 41
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "_transfer_id",
+      "line": 44,
+      "end_line": 52
+    },
+    {
+      "kind": "ClassDef",
+      "name": "_Job",
+      "line": 56,
+      "end_line": 67
+    },
+    {
+      "kind": "ClassDef",
+      "name": "FileTransferManager",
+      "line": 70,
+      "end_line": 374
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "__init__",
+      "line": 71,
+      "end_line": 90
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "_emit",
+      "line": 92,
+      "end_line": 100
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "_progress",
+      "line": 102,
+      "end_line": 106
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "_check",
+      "line": 108,
+      "end_line": 110
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "_attach",
+      "line": 112,
+      "end_line": 115
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "_close",
+      "line": 118,
+      "end_line": 124
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "_start",
+      "line": 126,
+      "end_line": 142
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "_run",
+      "line": 144,
+      "end_line": 154
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "send_file",
+      "line": 156,
+      "end_line": 163
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "_send",
+      "line": 165,
+      "end_line": 234
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "receive_file",
+      "line": 236,
+      "end_line": 255
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "_receive",
+      "line": 257,
+      "end_line": 327
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "_publish",
+      "line": 329,
+      "end_line": 341
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "cancel_transfer",
+      "line": 343,
+      "end_line": 351
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "stop_transfers",
+      "line": 353,
+      "end_line": 369
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "active_transfer_ids",
+      "line": 372,
+      "end_line": 374
+    }
+  ],
+  "src/main.py": [
+    {
+      "kind": "FunctionDef",
+      "name": "main",
+      "line": 4,
+      "end_line": 6
+    }
+  ],
+  "src/protocol.py": [
+    {
+      "kind": "ClassDef",
+      "name": "ProtocolError",
+      "line": 15,
+      "end_line": 16
+    },
+    {
+      "kind": "ClassDef",
+      "name": "ConnectionClosed",
+      "line": 19,
+      "end_line": 20
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "peer_id",
+      "line": 23,
+      "end_line": 28
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "recv_exact",
+      "line": 31,
+      "end_line": 40
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "validate_header",
+      "line": 43,
+      "end_line": 56
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "send_header",
+      "line": 59,
+      "end_line": 69
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "_unique_keys",
+      "line": 72,
+      "end_line": 78
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "read_header",
+      "line": 81,
+      "end_line": 92
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "send_frame",
+      "line": 95,
+      "end_line": 101
+    },
+    {
+      "kind": "FunctionDef",
+      "name": "recv_frame",
+      "line": 104,
+      "end_line": 108
+    }
+  ]
+}

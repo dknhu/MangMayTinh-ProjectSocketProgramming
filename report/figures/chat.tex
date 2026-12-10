@@ -1,0 +1,10 @@
+\begin{tikzpicture}[font=\small,>=Stealth]
+\node at (0,0) {Người dùng A};
+\node at (11,0) {Người dùng B};
+\draw[dashed] (0,-.3) -- (0,-3.25);
+\draw[dashed] (11,-.3) -- (11,-3.25);
+\draw[<->] (0,-.65) -- node[above]{Hệ điều hành thực hiện bắt tay TCP ba bước} (11,-.65);
+\draw[->] (0,-1.45) -- node[above]{Gửi thông tin mở phiên trò chuyện} (11,-1.45);
+\draw[->] (0,-2.25) -- node[above]{Gửi tin nhắn} (11,-2.25);
+\draw[<-] (0,-3.05) -- node[above]{Trả lời trên cùng kết nối TCP} (11,-3.05);
+\end{tikzpicture}

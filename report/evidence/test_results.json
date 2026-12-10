@@ -1,0 +1,36 @@
+{
+  "date": "2026-11-27",
+  "collected_at_host": "2026-11-27T19:41:37",
+  "platform": "Windows-11-10.0.26200-SP0",
+  "python": "3.14.6 (tags/v3.14.6:c63aec6, Jun 10 2026, 10:26:10) [MSC v.1944 64 bit (AMD64)]",
+  "python_executable": "C:\\Python314\\python.exe",
+  "command": [
+    "C:\\Python314\\python.exe",
+    "-B",
+    "-X",
+    "utf8",
+    "-m",
+    "unittest",
+    "discover",
+    "-s",
+    "tests",
+    "-v"
+  ],
+  "exit_code": 0,
+  "log": "tests_20261127.log",
+  "collection_mode": "executed_tests",
+  "tests": 78,
+  "elapsed_seconds": 32.331,
+  "udp_intervals": [
+    3.018,
+    3.001,
+    3.084,
+    3.013,
+    3.007,
+    3.101
+  ],
+  "offline_seconds": 10.078,
+  "source_files_checked": 29,
+  "changed_files": [],
+  "manifest_phase": "before_and_after_tests"
+}
