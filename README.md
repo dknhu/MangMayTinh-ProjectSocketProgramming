@@ -1,9 +1,41 @@
 # LAN Chat & File Sharing
 
-Ứng dụng trò chuyện và gửi file trong mạng LAN, chạy bằng Command Prompt (CMD).
+Ứng dụng trò chuyện và gửi file trong mạng LAN, chạy bằng CMD hoặc GUI desktop.
 Các máy tự tìm thấy nhau qua UDP và kết nối trực tiếp bằng TCP để trao đổi tin
 nhắn, file; không cần máy chủ trung tâm. Có thể chat với nhiều người, xem tin
 chưa đọc, đổi trạng thái online/away và theo dõi tiến độ gửi file.
+
+## Giao diện desktop — Ombre
+
+Chạy `python -X utf8 lanchat_gui.py` hoặc mở `run_gui.bat` trên Windows.
+GUI dùng Tkinter đi kèm bản cài Python chính thức, không thêm thư viện giao diện.
+CLI và các batch cũ vẫn hoạt động độc lập.
+
+Nhập tên, chọn **LAN** (nhiều máy cùng mạng) hoặc **Local** (nhiều cửa sổ cùng
+máy), rồi chọn cổng TCP. Mỗi cửa sổ Local phải dùng một cổng TCP khác nhau,
+cùng cổng UDP. Mục nâng cao có IPv4, broadcast, UDP, thư mục tải xuống, giới hạn
+byte/giây và debug. Nếu khởi động thất bại, lỗi xuất hiện ngay trên form để sửa
+và thử lại.
+
+* Chọn người theo tên **và IP:cổng**; tìm kiếm bằng ô bên trái. Online/away và
+  unread lấy từ backend. Người offline vẫn giữ lịch sử/bản nháp trong phiên.
+* Enter gửi, Shift+Enter xuống dòng; Ctrl+L tìm người, Ctrl+O gửi file, F1 trợ giúp.
+  Mỗi người có bản nháp riêng; tin đến không thay composer hoặc lấy mất focus.
+* Light/Dark bằng nút ☾/☀. Chỉ theme và tùy chọn giảm chuyển động được lưu ở
+  `%LOCALAPPDATA%\LanChat\ui.json`; không lưu tin nhắn hay bản nháp xuống đĩa.
+* Tin gửi lỗi có thể bấm **Khôi phục bản nháp**, hoặc Ctrl+R. Kiểm tra với người
+  nhận trước khi gửi lại: “đã gửi qua TCP” không phải xác nhận đã đọc.
+* Mở bảng File để xem tiến độ, kết quả và hủy lượt đang chạy; chọn **Chi tiết file**
+  để xem đường dẫn đầy đủ, SHA-256 hoặc lỗi. 100% byte chưa phải hoàn tất cho tới
+  khi bên gửi nhận xác nhận FILE_OK. Khi thoát trong lúc truyền, có thể tiếp tục
+  truyền hoặc dừng và thoát.
+* Typing từ xa **chưa bật**: Protocol v1 cũ không có thương lượng capability an
+  toàn. Không có hiệu ứng giả. Thiết kế follow-up nằm trong [GUI.md](docs/GUI.md).
+
+GUI ↔ GUI, GUI ↔ CLI dùng cùng backend TCP/UDP. Để kiểm tra trực quan hai peer
+thật trên máy, chạy `python -B -X utf8 tests/gui_walkthrough.py` (nội dung demo
+được gửi bằng TCP thật, file nằm trong thư mục tạm). Xem [kiến trúc và kiểm chứng
+GUI](docs/GUI.md), [Light](docs/gui-evidence/light.jpg), [Dark](docs/gui-evidence/dark.jpg).
 
 ## Cấu trúc project
 
@@ -15,6 +47,8 @@ LAN_Chat_Simplified/
 ├── docs/                 Hướng dẫn chi tiết và tài liệu thiết kế
 ├── report/               Báo cáo PDF, nguồn LaTeX và hình minh chứng
 ├── lanchat.py            File dùng để khởi động chương trình
+├── lanchat_gui.py        Khởi động GUI desktop Ombre (Tkinter)
+├── run_gui.bat           Mở GUI trên Windows
 ├── requirements.txt      Danh sách thư viện cần cài
 ├── run_local_demo.bat    Mở 3 CMD để thử trên cùng một máy
 ├── run_lan.bat           Chạy trong LAN, nhập tên và cấu hình kết nối
